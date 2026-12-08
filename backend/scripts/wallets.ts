@@ -1,8 +1,8 @@
+import { ApiError } from "../src/api/errors";
 import { config } from "../src/config/env";
 import { providers, Rpc } from "../src/rpc/client";
 import { address, IntSchema } from "../src/api/contracts";
-import { manifest } from "../src/prediction/manifest";
-import { tokenData } from "../src/prediction/adapter";
+import { inspectWalletFunding } from "../src/prediction/adapter";
 async function main() {
   const rpc = new Rpc(providers(config()));
   const roles = ["TRADER", "RESOLVER", "LP"] as const;
@@ -19,24 +19,6 @@ async function main() {
     return;
   }
   for (const [i, wallet] of addresses.entries()) {
-    const [lamports, accounts] = await Promise.all([
-      rpc.balance(wallet),
-      rpc.tokens(wallet, manifest.collateralMint),
-    ]);
-    let total = 0n;
-    const inspected = accounts.value.map((a) => {
-      const { info } = tokenData.parse(a.account.data).parsed;
-      if (
-        a.account.executable ||
-        a.account.owner !== manifest.tokenProgram ||
-        info.mint !== manifest.collateralMint ||
-        info.owner !== wallet ||
-        info.tokenAmount.decimals !== 6
-      )
-        throw Error("Unexpected token account");
-      total += BigInt(info.tokenAmount.amount);
-      return { address: a.pubkey, atoms: info.tokenAmount.amount };
-    });
     const role = roles[i]!;
     const required = (key: string) => {
       const s = process.env[key];
@@ -46,27 +28,22 @@ async function main() {
     };
     const solMin = required(role + "_MIN_LAMPORTS"),
       tokenMin = role === "RESOLVER" ? 0n : required(role + "_MIN_MUSDC_ATOMS");
-    const funded =
-      solMin !== null &&
-      tokenMin !== null &&
-      lamports >= solMin &&
-      total >= tokenMin;
-    console.log(
-      JSON.stringify({
-        role,
-        wallet,
-        lamports: String(lamports),
-        mUsdcAtoms: String(total),
-        accounts: inspected,
-        funded,
-      }),
+    const result = await inspectWalletFunding(
+      rpc,
+      wallet,
+      solMin,
+      tokenMin,
+      process.argv.includes("--all-token-accounts"),
     );
-    if (!funded) process.exitCode = 2;
+    console.log(JSON.stringify({ role, ...result }));
+    if (!result.funded) process.exitCode = 2;
   }
 }
-main().catch(() => {
+main().catch((error) => {
   console.error(
-    "BLOCKED: check three distinct public addresses, budgets, and Devnet RPC configuration",
+    error instanceof ApiError && error.code === "RPC_UNAVAILABLE"
+      ? "BLOCKED: OrbitFlare could not complete a finalized wallet read"
+      : "BLOCKED: check three distinct public addresses, budgets, and Devnet RPC configuration",
   );
   process.exitCode = 2;
 });

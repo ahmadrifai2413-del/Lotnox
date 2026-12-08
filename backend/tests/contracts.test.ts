@@ -89,7 +89,7 @@ describe("configuration", () => {
     { MODE: "real" },
     { NETWORK: "mainnet" },
     { PORT: "65536" },
-    { HELIUS_URL: "https://example.com/?secret=hidden" },
+    { ORBITFLARE_URL: "https://example.com/?secret=hidden" },
     { ORBITFLARE_URL: "http://devnet.rpc.orbitflare.com" },
   ])("rejects invalid config", (env) => {
     expect(() => config(env)).toThrow("Invalid environment fields");

@@ -25,7 +25,7 @@ it("labels mock responses, uses unique request IDs and makes zero RPC calls", as
   const app = createApp({
     config: config({
       MODE: "mock",
-      HELIUS_URL: "https://devnet.helius-rpc.com",
+      ORBITFLARE_URL: "https://devnet.rpc.orbitflare.com",
     }),
     transport,
   });

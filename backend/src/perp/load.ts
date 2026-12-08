@@ -5,10 +5,12 @@ import type { PerpAdapter } from "../api/contracts";
 export async function loadPerpAdapter(
   c: Config,
 ): Promise<PerpAdapter | undefined> {
-  if (c.MODE !== "devnet" || !c.PERP_ADAPTER_ENTRY) return undefined;
-  const { createPerpAdapter } = (await import(
-    pathToFileURL(c.PERP_ADAPTER_ENTRY).href
-  )) as {
+  if (c.MODE !== "devnet") return undefined;
+  // Runtime resolution keeps backend typechecking independent of the local SDK.
+  const entry = c.PERP_ADAPTER_ENTRY
+    ? pathToFileURL(c.PERP_ADAPTER_ENTRY).href
+    : "@compute-market/perp";
+  const { createPerpAdapter } = (await import(entry)) as {
     createPerpAdapter: (config: {
       mode: "devnet";
       registryRpcUrl: string;

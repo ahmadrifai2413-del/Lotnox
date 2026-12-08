@@ -6,7 +6,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { z, ZodError } from "zod";
 import { config, type Config } from "./config/env";
-import { Rpc, providers, type Transport } from "./rpc/client";
+import { runtimeRpc, type Transport } from "./rpc/client";
 import { ApiError, blocked } from "./api/errors";
 import * as C from "./api/contracts";
 import {
@@ -47,7 +47,7 @@ export function createApp(deps: Dependencies = {}) {
   const c = deps.config ?? config(),
     mock = c.MODE === "mock";
   const now = deps.clock ?? (mock ? () => Date.parse(fixtureClock) : Date.now);
-  const rpc = new Rpc(providers(c), deps.transport);
+  const rpc = runtimeRpc(c, deps.transport);
   const app = Fastify({
     requestTimeout: 15000,
     bodyLimit: 32768,
@@ -185,7 +185,6 @@ export function createApp(deps: Dependencies = {}) {
       prediction.capabilities(),
       mock ? Promise.resolve([]) : rpc.health(),
     ]);
-    const healthy = health.filter((h) => h.healthy).length;
     const canSend =
       mock || health.some((p) => p.provider === "OrbitFlare" && p.healthy);
     if (!canSend && market && market.availability !== "blocked") {
@@ -230,7 +229,7 @@ export function createApp(deps: Dependencies = {}) {
         : registry.status === "active" && !registry.referencePrice.stale
           ? "ready"
           : "degraded",
-      rpc: healthy === 2 ? "ready" : healthy ? "degraded" : "blocked",
+      rpc: health.some((p) => p.healthy) ? "ready" : "blocked",
     };
   }
   const wallet = (r: FastifyRequest) => walletParam.parse(r.params).wallet;

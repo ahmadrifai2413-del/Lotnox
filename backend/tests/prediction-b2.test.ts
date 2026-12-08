@@ -1,11 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
-import { Keypair, Transaction, PublicKey } from "@solana/web3.js";
+import {
+  Keypair,
+  Transaction,
+  PublicKey,
+  SystemProgram,
+} from "@solana/web3.js";
+import { utils } from "@anchor-lang/core";
 import { bn } from "@pm-amm/sdk";
 import {
   TOKEN_PROGRAM_ID,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
 import { Rpc } from "../src/rpc/client";
+import { inspectWalletFunding } from "../src/prediction/adapter";
 import {
   expiry,
   freeze,
@@ -35,6 +42,81 @@ const resolver = pub(1),
   now = 1800000000;
 const spec = freeze(now, resolver.toBase58());
 const rpc = () => new Rpc([]);
+it("counts only usable associated mUSDC toward the funding gate", async () => {
+  const wallet = trader.toBase58();
+  const associated = getAssociatedTokenAddressSync(
+    new PublicKey(manifest.collateralMint),
+    trader,
+  ).toBase58();
+  const token = (pubkey: string, amount: string, state: string) => ({
+    pubkey,
+    account: {
+      owner: manifest.tokenProgram,
+      executable: false,
+      data: {
+        parsed: {
+          type: "account",
+          info: {
+            owner: wallet,
+            mint: manifest.collateralMint,
+            state,
+            tokenAmount: { amount, decimals: 6 },
+          },
+        },
+      },
+    },
+  });
+  const tokens = vi.fn<Rpc["tokens"]>();
+  const getAccount = vi.fn<Rpc["getAccount"]>();
+  const funding = (all = false) =>
+    inspectWalletFunding(
+      { balance: async () => 100000000n, getAccount, tokens },
+      wallet,
+      100000000n,
+      10000000n,
+      all,
+    );
+  const other = token(lp.toBase58(), "50000000", "initialized");
+  getAccount.mockResolvedValue({
+    context: { slot: 1 },
+    value: token(associated, "10000000", "frozen").account,
+  });
+  tokens.mockResolvedValue({
+    context: { slot: 1 },
+    value: [other, token(associated, "10000000", "frozen")],
+  });
+  expect(await funding(true)).toMatchObject({
+    mUsdcAtoms: "60000000",
+    availableMusdcAtoms: "0",
+    funded: false,
+  });
+  getAccount.mockResolvedValue({
+    context: { slot: 1 },
+    value: token(associated, "9000000", "initialized").account,
+  });
+  tokens.mockResolvedValue({
+    context: { slot: 1 },
+    value: [other, token(associated, "9000000", "initialized")],
+  });
+  expect(await funding(true)).toMatchObject({
+    mUsdcAtoms: "59000000",
+    availableMusdcAtoms: "9000000",
+    funded: false,
+  });
+  getAccount.mockResolvedValue({
+    context: { slot: 1 },
+    value: token(associated, "10000000", "initialized").account,
+  });
+  tokens.mockReset().mockRejectedValue(Error("index unavailable"));
+  expect(await funding()).toMatchObject({
+    mUsdcAtoms: null,
+    associatedAccount: associated,
+    availableMusdcAtoms: "10000000",
+    funded: true,
+  });
+  expect(getAccount).toHaveBeenLastCalledWith(associated);
+  expect(tokens).not.toHaveBeenCalled();
+});
 it("rejects expiry at the strict boundary, permits buffered expiry", () => {
   expect(() => expiry(now, now + 300)).toThrow();
   expect(() => expiry(now, now + 299)).toThrow();
@@ -216,9 +298,14 @@ describe("pinned SDK integration with injected Devnet responses", () => {
     read.mockResolvedValue(await blob(trader));
     await expect(desk.pool()).rejects.toThrow("differ");
   });
-  it.each(["YES", "NO"] as const)(
-    "quotes and prepares %s using simulation token CPI amounts",
-    async (side) => {
+  it.each([
+    ["YES", "parsed"],
+    ["NO", "parsed"],
+    ["YES", "addressed"],
+    ["NO", "addressed"],
+  ] as const)(
+    "quotes and prepares %s using %s simulation token CPI amounts",
+    async (side, encoding) => {
       const { desk, chain } = engine();
       vi.spyOn(desk, "openPool").mockResolvedValue(
         {} as Awaited<ReturnType<typeof desk.inspect>>,
@@ -251,6 +338,31 @@ describe("pinned SDK integration with injected Devnet responses", () => {
           amount: "12000001",
         }),
       ];
+      const instructions =
+        encoding === "parsed"
+          ? inner
+          : [
+              {
+                programId: SystemProgram.programId.toBase58(),
+                accounts: [trader.toBase58()],
+                data: "",
+                stackHeight: 2,
+              },
+              ...inner.map(({ programId, parsed: { type, info } }) => {
+                const mintTo = type === "mintTo";
+                const data = Buffer.alloc(9);
+                data[0] = mintTo ? 7 : 3;
+                data.writeBigUInt64LE(BigInt(info.amount!), 1);
+                return {
+                  programId,
+                  accounts: mintTo
+                    ? [info.mint, info.account]
+                    : [info.source, info.destination],
+                  data: utils.bytes.bs58.encode(data),
+                  stackHeight: 2,
+                };
+              }),
+            ];
       vi.mocked(chain.simulateUnsigned).mockImplementation(async (bytes) => ({
         context: { slot: 10 },
         value: {
@@ -260,7 +372,7 @@ describe("pinned SDK integration with injected Devnet responses", () => {
               index:
                 Transaction.from(Buffer.from(bytes, "base64")).instructions
                   .length - 1,
-              instructions: inner,
+              instructions,
             },
           ],
         },
@@ -285,7 +397,7 @@ describe("pinned SDK integration with injected Devnet responses", () => {
           .at(-1)
           ?.data.readBigUInt64LE(tx.instructions.at(-1)!.data.length - 8),
       ).toBe(11880000n);
-      inner.pop();
+      instructions.pop();
       await expect(desk.quote(q)).rejects.toThrow();
       expect(() =>
         buyFill(

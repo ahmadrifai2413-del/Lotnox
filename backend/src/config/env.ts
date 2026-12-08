@@ -41,7 +41,6 @@ const schema = z.object({
     .refine((v) => !v.includes("\0"), "Invalid run directory")
     .default(".lotnox/prediction"),
   ORBITFLARE_URL: endpoint("devnet.rpc.orbitflare.com"),
-  HELIUS_URL: endpoint("devnet.helius-rpc.com"),
   PERP_ADAPTER_ENTRY: z
     .string()
     .optional()

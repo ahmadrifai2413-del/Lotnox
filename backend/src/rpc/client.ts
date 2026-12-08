@@ -35,7 +35,7 @@ export type Transport = (
   signal: AbortSignal,
 ) => Promise<unknown>;
 export type Provider = {
-  name: "OrbitFlare" | "Helius" | "public-devnet";
+  name: "OrbitFlare" | "public-devnet";
   url: string;
 };
 const commitment = { commitment: "finalized" };
@@ -104,8 +104,20 @@ export function providers(c: Config): Provider[] {
   const list: Provider[] = [];
   if (c.ORBITFLARE_URL)
     list.push({ name: "OrbitFlare", url: c.ORBITFLARE_URL });
-  if (c.HELIUS_URL) list.push({ name: "Helius", url: c.HELIUS_URL });
   return list;
+}
+export const publicDevnet: Provider = {
+  name: "public-devnet",
+  url: "https://api.devnet.solana.com",
+};
+export function runtimeRpc(c: Config, transport?: Transport) {
+  const sponsors = providers(c);
+  return new Rpc(
+    sponsors,
+    transport,
+    undefined,
+    c.MODE === "devnet" && sponsors.length ? publicDevnet : undefined,
+  );
 }
 export const account = z.object({
   owner: address,
@@ -114,12 +126,39 @@ export const account = z.object({
 });
 const context = <T extends z.ZodType>(value: T) =>
   z.object({ context: z.object({ slot: safe }), value });
+const statusParams = (signature: string, history = true) => [
+  [signature],
+  { searchTransactionHistory: history },
+];
+const statusResult = context(
+  z.tuple([
+    z
+      .object({
+        slot: safe,
+        err: chainError,
+        confirmationStatus: z
+          .enum(["processed", "confirmed", "finalized"])
+          .nullable(),
+      })
+      .nullable(),
+  ]),
+);
 export class Rpc {
   constructor(
     private readonly upstreams: Provider[],
     private readonly transport: Transport = httpTransport,
     private readonly timeoutMs = 4000,
+    private readonly independent?: Provider,
   ) {}
+  private witnesses() {
+    const primary = this.upstreams.find((p) => p.name === "OrbitFlare");
+    const witness =
+      this.independent ??
+      this.upstreams.find((p) => p.name === "public-devnet");
+    return primary && witness && primary.url !== witness.url
+      ? [primary, witness]
+      : this.upstreams.slice(0, 1);
+  }
   private async call(p: Provider, method: Method, params: unknown[] = []) {
     if (!methods.includes(method)) throw invalid("Unsupported RPC method");
     const controller = new AbortController();
@@ -145,7 +184,7 @@ export class Rpc {
     const slot = safe.parse(await this.call(p, "getSlot", [commitment]));
     const ts = safe.parse(await this.call(p, "getBlockTime", [slot]));
     if (Math.abs(Date.now() / 1000 - ts) > 180) throw rpcError();
-    return slot;
+    return { slot, time: ts };
   }
   async health() {
     return Promise.all(
@@ -154,7 +193,7 @@ export class Rpc {
           return {
             provider: p.name,
             healthy: true,
-            slot: await this.verify(p),
+            slot: (await this.verify(p)).slot,
           };
         } catch {
           return { provider: p.name, healthy: false, slot: null };
@@ -162,21 +201,21 @@ export class Rpc {
       }),
     );
   }
-  private async read<T>(
-    method: Method,
-    params: unknown[],
-    schema: z.ZodType<T>,
+  private async withVerifiedProvider<T>(
+    read: (
+      provider: Provider,
+      verified: { slot: number; time: number },
+    ) => Promise<T>,
     tryNextOnNull = false,
+    upstreams = this.upstreams,
   ): Promise<T> {
-    if (!this.upstreams.length)
-      throw blocked("Configure a Devnet RPC provider");
+    if (!upstreams.length) throw blocked("Configure a Devnet RPC provider");
     let failure: ApiError = rpcError();
     let empty: { value: T } | undefined;
-    for (const p of this.upstreams) {
+    for (const p of upstreams) {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          await this.verify(p);
-          const value = schema.parse(await this.call(p, method, params));
+          const value = await read(p, await this.verify(p));
           if (!tryNextOnNull || value !== null) return value;
           empty = { value };
           break;
@@ -190,8 +229,23 @@ export class Rpc {
     if (empty) return empty.value;
     throw failure;
   }
-  async chainTime() {
-    return this.read("getBlockTime", [await this.slot()], safe);
+  private read<T>(
+    method: Method,
+    params: unknown[],
+    schema: z.ZodType<T>,
+    tryNextOnNull = false,
+    upstreams = this.upstreams,
+  ) {
+    return this.withVerifiedProvider(
+      async (p) => schema.parse(await this.call(p, method, params)),
+      tryNextOnNull,
+      upstreams,
+    );
+  }
+  chainTime() {
+    return this.withVerifiedProvider(
+      async (_provider, verified) => verified.time,
+    );
   }
   async relay(request: RelayRequest) {
     switch (request.method) {
@@ -273,6 +327,7 @@ export class Rpc {
         })
         .nullable(),
       true,
+      this.witnesses(),
     );
   }
   async primaryReady() {
@@ -356,36 +411,47 @@ export class Rpc {
     );
   }
   statuses(signature: string) {
-    if (!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature))
+    if (!signatureSchema.safeParse(signature).success)
       throw invalid("Invalid signature");
     return this.read(
       "getSignatureStatuses",
-      [[signature], { searchTransactionHistory: true }],
-      context(
-        z.tuple([
-          z
-            .object({
-              slot: safe,
-              err: chainError,
-              confirmationStatus: z
-                .enum(["processed", "confirmed", "finalized"])
-                .nullable(),
-            })
-            .nullable(),
-        ]),
-      ),
+      statusParams(signature),
+      statusResult,
     );
   }
   async observeAfterTimeout(signature: string) {
+    if (!signatureSchema.safeParse(signature).success)
+      throw invalid("Invalid signature");
     return Promise.all(
-      this.upstreams.map(async (provider) => {
-        const reader = new Rpc([provider], this.transport, this.timeoutMs);
+      this.witnesses().map(async (provider) => {
         try {
-          const observation = await reader.statuses(signature);
+          const observation = await this.withVerifiedProvider(
+            async (p, { slot }) => {
+              const status = async (history: boolean) => {
+                const result = statusResult.parse(
+                  await this.call(
+                    p,
+                    "getSignatureStatuses",
+                    statusParams(signature, history),
+                  ),
+                );
+                if (result.context.slot < slot) throw rpcError();
+                return result;
+              };
+              try {
+                return await status(true);
+              } catch {
+                // The recent cache can establish a positive observation only.
+                const recent = await status(false);
+                if (recent.value[0] === null) throw rpcError();
+                return recent;
+              }
+            },
+            false,
+            [provider],
+          );
           return { provider: provider.name, available: true, observation };
-        } catch (error) {
-          if (error instanceof ApiError && error.code === "INVALID_INPUT")
-            throw error;
+        } catch {
           return {
             provider: provider.name,
             available: false,
@@ -395,6 +461,17 @@ export class Rpc {
       }),
     );
   }
+  async independentlyAbsent(signature: string) {
+    const reports = await this.observeAfterTimeout(signature);
+    return (
+      reports.length === 2 &&
+      reports[0]?.provider === "OrbitFlare" &&
+      reports[1]?.provider === "public-devnet" &&
+      reports.every(
+        (report) => report.available && report.observation?.value[0] === null,
+      )
+    );
+  }
   async absentSince(
     sig: string | null,
     wallet: string,
@@ -402,16 +479,12 @@ export class Rpc {
     lastHeight: number,
     blockhash: string,
   ) {
-    if (
-      !["OrbitFlare", "Helius"].every((name) =>
-        this.upstreams.some((p) => p.name === name),
-      )
-    )
-      return false;
+    const witnesses = this.witnesses();
+    if (witnesses.length !== 2) return null;
     const proofs = await Promise.all(
-      this.upstreams.map(async (p) => {
+      witnesses.map(async (p) => {
         try {
-          const slot = await this.verify(p);
+          const { slot } = await this.verify(p);
           const height = safe.parse(
             await this.call(p, "getBlockHeight", [commitment]),
           );

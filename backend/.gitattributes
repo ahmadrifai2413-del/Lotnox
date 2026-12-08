@@ -1,0 +1,2 @@
+# Keep Prettier's LF formatting on Windows checkouts.
+* text=auto eol=lf

@@ -1,5 +1,11 @@
 # Developer A progress
 
+## A+B integration
+
+The integration build explicitly includes the generated JSON IDL. The clean package-consumer regression passed. `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm build`, and `pnpm test` passed with 22 tests. `pnpm pack` included both public exports, declarations, and the registry manifest. The separate consumer installed and imported the archive.
+
+`node scripts/registry-devnet.mjs read` verified the finalized registry at slot 530821475. It was paused with a stale `admin_test` reference from slot 530769260. SC-1 retained its finalized evidence. PERP-1, PERP-2 and PERP-3 remain blocked on verified H100 execution inputs and results. [Combined verification and evidence](../backend/docs/AB_INTEGRATION_REPORT.md)
+
 ## Demo publisher funding
 
 - On 8 December 2026 WIB, the separately approved 500,000-lamport Devnet transfer from the deployer to the finalized oracle publisher landed at slot `530796721`. The charged fee was 5,000 lamports. Finalized wallet balances matched the receipt at slot `530796931`, with 1,647,418,050 lamports for the deployer and 500,000 lamports for the publisher. [Funding receipt and preflight evidence](evidence/oracle-demo-funding-devnet.json) · [Devnet transaction](https://explorer.solana.com/tx/2r8crrog2eDL7dDQp5WjEsWxNQqYJbqxfW3yyWjxBzokuo1qREw88MRwmFxiPztVgBR4cDTamLWCSgSae7nJQL7z?cluster=devnet)

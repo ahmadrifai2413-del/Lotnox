@@ -366,10 +366,13 @@ it("isolates Devnet public reads, administrative records, JSON-RPC parameters an
         getBlockTime: Math.floor(Date.now() / 1000),
       })[m as "getSlot"],
   );
+  const dir = mkdtempSync(join(tmpdir(), "lotnox-public-api-"));
+  cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { app, post, store } = start({
     config: config({
       MODE: "devnet",
-      HELIUS_URL: "https://devnet.helius-rpc.com",
+      ORBITFLARE_URL: "https://devnet.rpc.orbitflare.com",
+      PREDICTION_RUN_DIR: dir,
     }),
     transport,
   });
@@ -390,6 +393,12 @@ it("isolates Devnet public reads, administrative records, JSON-RPC parameters an
       "INTEGRATION_BLOCKED",
     );
   }
+  expect((await app.inject("/ready")).json().data.rpc).toBe("ready");
+  expect(
+    transport.mock.calls.every(
+      ([url]) => url === "https://devnet.rpc.orbitflare.com",
+    ),
+  ).toBe(true);
   const rpc = { jsonrpc: "2.0", id: 7, method: "getSlot", params: [] };
   expect((await post("/v1/rpc", rpc)).json()).toEqual({
     jsonrpc: "2.0",

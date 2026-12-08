@@ -1,10 +1,17 @@
 import { it, expect, vi } from "vitest";
-import { Rpc, GENESIS, type Transport, type Provider } from "../src/rpc/client";
+import {
+  Rpc,
+  GENESIS,
+  runtimeRpc,
+  publicDevnet,
+  type Transport,
+  type Provider,
+} from "../src/rpc/client";
 import { fixtureQuote } from "../src/prediction/fixtures";
 import { manifest } from "../src/prediction/manifest";
 import { PredictDevnet } from "../src/prediction/adapter";
 const primary: Provider = { name: "OrbitFlare", url: "primary" },
-  secondary: Provider = { name: "Helius", url: "secondary" };
+  secondary: Provider = { name: "public-devnet", url: "secondary" };
 it("checks the identical signature on both providers after a timeout", async () => {
   const t = vi.fn(ok);
   const signature = "1".repeat(64);
@@ -127,10 +134,108 @@ it("rejects a stale node", async () => {
     { provider: primary.name, healthy: false, slot: null },
   ]);
 });
+it("uses public Devnet for independent evidence only with a configured sponsor", async () => {
+  const transport = vi.fn(ok);
+  const rpc = runtimeRpc(
+    {
+      MODE: "devnet",
+      NETWORK: "devnet",
+      PORT: 4000,
+      FRONTEND_ORIGIN: "http://localhost:3000",
+      PREDICTION_RUN_DIR: ".lotnox/prediction",
+      ORBITFLARE_URL: primary.url,
+      PERP_ADAPTER_ENTRY: undefined,
+    },
+    transport,
+  );
+  await rpc.balance(fixtureQuote.wallet);
+  expect(transport.mock.calls.every(([url]) => url === primary.url)).toBe(true);
+  expect(await rpc.independentlyAbsent("1".repeat(64))).toBe(true);
+  expect(
+    transport.mock.calls
+      .filter(([url]) => url === publicDevnet.url)
+      .map(([, method]) => method),
+  ).toContain("getSignatureStatuses");
+  await expect(rpc.sendApprovedBytes("bytes")).rejects.toMatchObject({
+    code: "RPC_UNAVAILABLE",
+  });
+  expect(
+    transport.mock.calls
+      .filter(([, method]) => method === "sendTransaction")
+      .map(([url]) => url),
+  ).toEqual([primary.url]);
+});
+it("keeps the original intent uncertain with an absent, stale or duplicate verifier", async () => {
+  const signature = "1".repeat(64);
+  const transport: Transport = (url, method, params, signal) =>
+    url === secondary.url && method === "getSignatureStatuses"
+      ? Promise.resolve({ context: { slot: 41 }, value: [null] })
+      : ok(url, method, params, signal);
+  for (const rpc of [
+    new Rpc([primary], ok),
+    new Rpc([primary], ok, undefined, { ...secondary, url: primary.url }),
+    new Rpc([primary], transport, undefined, secondary),
+  ]) {
+    expect(await rpc.independentlyAbsent(signature)).toBe(false);
+    expect(
+      await rpc.absentSince(
+        signature,
+        fixtureQuote.wallet,
+        40,
+        32,
+        fixtureQuote.wallet,
+      ),
+    ).toBeFalsy();
+  }
+});
 it("reads block context and preserves absent signature status", async () => {
   const rpc = new Rpc([primary], ok);
   expect(await rpc.height()).toBe(33);
   expect(await rpc.slot()).toBe(42);
   expect((await rpc.blockhash()).value.lastValidBlockHeight).toBe(50);
   expect((await rpc.statuses("1".repeat(64))).value).toEqual([null]);
+});
+
+it("uses the verified finalized timestamp without a second slot or block-time lookup", async () => {
+  const t = vi.fn(ok);
+  const chain = new Rpc([primary], t);
+  expect(await chain.chainTime()).toBeGreaterThan(0);
+  expect(t.mock.calls.map(([, method]) => method)).toEqual([
+    "getGenesisHash",
+    "getHealth",
+    "getSlot",
+    "getBlockTime",
+  ]);
+});
+
+it("uses recent status for positive evidence only when transaction history is unavailable", async () => {
+  const sig = "1".repeat(64);
+  const finalized = { slot: 41, err: null, confirmationStatus: "finalized" };
+  const rpc = (seen: boolean) =>
+    new Rpc(
+      [primary],
+      (url, method, params, signal) => {
+        if (url !== primary.url || method !== "getSignatureStatuses")
+          return ok(url, method, params, signal);
+        if (
+          (params[1] as { searchTransactionHistory: boolean })
+            .searchTransactionHistory
+        )
+          throw Error("history unavailable");
+        return Promise.resolve({
+          context: { slot: 42 },
+          value: [seen ? finalized : null],
+        });
+      },
+      undefined,
+      secondary,
+    );
+  expect((await rpc(true).observeAfterTimeout(sig))[0]).toMatchObject({
+    available: true,
+    observation: { value: [finalized] },
+  });
+  expect((await rpc(false).observeAfterTimeout(sig))[0]).toMatchObject({
+    available: false,
+  });
+  expect(await rpc(false).independentlyAbsent(sig)).toBe(false);
 });

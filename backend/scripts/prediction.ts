@@ -16,7 +16,7 @@ import { Keypair, Transaction } from "@solana/web3.js";
 import { utils } from "@anchor-lang/core";
 import { z } from "zod";
 import { config } from "../src/config/env";
-import { providers, Rpc } from "../src/rpc/client";
+import { providers, Rpc, runtimeRpc } from "../src/rpc/client";
 import { address } from "../src/api/contracts";
 import { PredictDevnet } from "../src/prediction/adapter";
 import {
@@ -93,7 +93,7 @@ async function main() {
   const c = config();
   if (c.MODE !== "devnet") throw Error("Set MODE=devnet for the lifecycle CLI");
   const ps = providers(c),
-    rpc = new Rpc(ps);
+    rpc = runtimeRpc(c);
   if (cmd === "preflight") {
     const results = await Promise.all(
       ps.map(async (p) => {
@@ -109,8 +109,8 @@ async function main() {
         }
       }),
     );
-    print({ providers: results, expected: 2 });
-    if (results.length !== 2 || results.some((r) => r.blocked))
+    print({ providers: results, expected: 1 });
+    if (results.length !== 1 || results.some((r) => r.blocked))
       process.exitCode = 2;
     return;
   }
@@ -302,13 +302,9 @@ async function main() {
       if (row.signature !== sig)
         throw Error("Retry must reproduce the same signature");
       const snapshot = store.get(row.id);
-      const check = await rpc.observeAfterTimeout(sig);
-      if (
-        check.length !== 2 ||
-        check.some((o) => !o.available || o.observation?.value[0] !== null)
-      )
+      if (!(await rpc.independentlyAbsent(sig)))
         throw Error(
-          "Reconcile existing signature before retry with both sponsors",
+          "OrbitFlare and public Devnet must both establish signature absence before retry",
         );
       store.allowRetry(snapshot);
       if (!store.retryLease(row.id, sig))
@@ -334,10 +330,6 @@ async function main() {
         return;
       }
     }
-    store.observed(row.id, "unknown", {
-      signature: sig,
-      reason: "Confirmation pending",
-    });
     report(store.get(row.id), p);
   } finally {
     store.close();

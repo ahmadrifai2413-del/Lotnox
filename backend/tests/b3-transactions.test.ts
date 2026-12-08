@@ -69,7 +69,7 @@ const trader = Keypair.generate(),
   wallet = trader.publicKey.toBase58(),
   blockhash = Keypair.generate().publicKey.toBase58();
 const primary = "https://devnet.rpc.orbitflare.com",
-  secondary = "https://devnet.helius-rpc.com";
+  secondary = "https://api.devnet.solana.com";
 const clean: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
   while (clean.length) await clean.pop()!();
@@ -206,7 +206,7 @@ function setup(path = ":memory:", time = Date.now()) {
   const rpc = new Rpc(
     [
       { name: "OrbitFlare", url: primary },
-      { name: "Helius", url: secondary },
+      { name: "public-devnet", url: secondary },
     ],
     transport,
   );
@@ -314,7 +314,6 @@ function setup(path = ":memory:", time = Date.now()) {
     config: config({
       MODE: "devnet",
       ORBITFLARE_URL: primary,
-      HELIUS_URL: secondary,
     }),
     clock: now,
     intentStore: store,

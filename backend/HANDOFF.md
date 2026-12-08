@@ -98,9 +98,9 @@ The RPC relay accepts a single JSON-RPC 2.0 request. Allowed methods are getGene
 
 ## Connect Developer A's package
 
-Build `@compute-market/perp` in Developer A's checkout and keep its installed runtime dependencies alongside it. In the backend environment set `MODE=devnet` and `PERP_ADAPTER_ENTRY` to the absolute path of the reviewed build's `dist/index.js`. Start with `pnpm start`. The server calls A's factory with the public Devnet registry RPC and exposes finalized data at `GET /v1/perp/registry`. A paused or stale registry reports `customRegistry: "degraded"`. The registry reference uses `admin_test` provenance and is independent of perpetual execution.
+Build `@compute-market/perp` before installing the backend in the combined checkout. The integration lockfile installs it through the optional `file:../perp` dependency. Set `MODE=devnet` and run `pnpm start`. The server calls A's factory with the public Devnet registry RPC and exposes finalized data at `GET /v1/perp/registry`. A paused or stale registry reports `customRegistry: "degraded"`. The registry reference uses `admin_test` provenance and is independent of perpetual execution.
 
-The A3 build at `48451df` omitted the JSON IDL from its output. For that build, include its checked-in `src/generated/compute_market.json` at `dist/generated/compute_market.json` in the adapter artifact. Keep `manifests/h100-devnet.json` beside the `dist` directory.
+Set `PERP_ADAPTER_ENTRY` to an absolute path to a reviewed SDK build when an explicit override is needed. The SDK build includes the generated JSON IDL. Keep `manifests/h100-devnet.json` beside the `dist` directory.
 
 For a team bootstrap with a verified venue, pass the adapter and verification policy explicitly.
 
@@ -116,4 +116,4 @@ The adapter implements all eleven methods in `src/api/contracts.ts`. The additio
 
 ## Enable Devnet prediction
 
-Set `MODE=devnet`, `NETWORK=devnet`, the fixed OrbitFlare and Helius URLs and `PREDICTION_RUN_DIR`. Preserve this private directory, the frozen spec and SQLite journal across restarts. Use the operator handoff for public role addresses, funding budgets, freeze, preflight and separately approved create/fund/buy/resolve/claim steps. The public API loads the spec and reads the derived market, pool and collateral accounts. Keypair files belong to the separate operator CLI. The current frozen-run implementation supports the synthetic H100 dataset. The v1 schema also represents historical replay. [Prediction operator handoff](docs/PREDICTION_HANDOFF.md)
+Set `MODE=devnet`, `NETWORK=devnet`, the fixed OrbitFlare Devnet URL and `PREDICTION_RUN_DIR`. Preserve this private directory, the frozen spec and SQLite journal across restarts. Use the operator handoff for public role addresses, funding budgets, freeze, preflight and separately approved create/fund/buy/resolve/claim steps. The public API loads the spec and reads the derived market, pool and collateral accounts. OrbitFlare is the sole submission provider. Timeout retries and non-execution recovery require independent public Solana Devnet evidence for the original signature and remain blocked when the evidence is unavailable. Keypair files belong to the separate operator CLI. The current frozen-run implementation supports the synthetic H100 dataset. The v1 schema also represents historical replay. [Prediction operator handoff](docs/PREDICTION_HANDOFF.md)

@@ -288,11 +288,7 @@ export class PublicIntents {
         !e.chainConfirmation &&
         e.reconciliation !== "mismatch"
       ) {
-        const observed = await this.rpc.observeAfterTimeout(sig);
-        if (
-          observed.length === 2 &&
-          observed.every((v) => v.available && v.observation?.value[0] === null)
-        ) {
+        if (await this.rpc.independentlyAbsent(sig)) {
           const height = await this.rpc.height();
           if (height <= wire.lastValidBlockHeight) {
             if (Date.parse(p.expiresAt) > this.now())

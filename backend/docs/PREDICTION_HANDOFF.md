@@ -11,7 +11,7 @@ pnpm test
 pnpm check:integration --public
 ```
 
-Use the copy command on first setup only. Configure `MODE=devnet`, `NETWORK=devnet`, `ORBITFLARE_URL=https://devnet.rpc.orbitflare.com/?api_key=<license>` and `HELIUS_URL=https://devnet.helius-rpc.com/?api-key=<key>` in the ignored .env. The program and collateral addresses are fixed in manifests/h100-predict.devnet.json.
+Use the copy command on first setup only. Configure `MODE=devnet`, `NETWORK=devnet`, `ORBITFLARE_URL=https://devnet.rpc.orbitflare.com/?api_key=<license>` in the ignored .env. The program and collateral addresses are fixed in manifests/h100-predict.devnet.json.
 
 Use three separate Devnet wallets. For new test keypairs, the following Solana CLI commands create files outside the repository. Run them locally and keep terminal output, seed phrases and keys private.
 
@@ -33,7 +33,11 @@ pnpm check:wallets --addresses
 pnpm check:wallets
 ```
 
-If balances are insufficient, obtain approval for funding before using a faucet. Preflight checks do not request funds. The documented public Devnet check verifies the program independently of the two sponsor endpoints.
+The wallet check reports the amount in the initialized associated token account as `availableMusdcAtoms`. Use `pnpm check:wallets --all-token-accounts` to query total holdings separately if the provider supports a wallet-wide inventory. The funding gate uses the associated account because the SDK's buy and LP instructions debit it. For the example run, put at least 10 mUSDC in the trader's associated account and 50 mUSDC in the LP's. The resolver needs SOL for creation and resolution, with zero required mUSDC.
+
+For an initial Devnet budget, use 100,000,000 lamports (0.10 SOL) for the resolver and 20,000,000 lamports (0.02 SOL) each for the trader and LP. These are planning targets. The preparation simulation checks the actual instructions and account rent, and the preview separately reports the network fee. PREDICT's builder kit estimates about 0.05 SOL per market creation. [PREDICT builder kit](https://predict-pm-amm.dev/hackathon.md)
+
+If balances are insufficient, obtain approval for funding before using a faucet. Preflight checks do not request funds. The public Devnet check verifies the program independently of OrbitFlare. OrbitFlare is the sole submission provider.
 
 ## Run the lifecycle
 
@@ -45,7 +49,7 @@ If balances are insufficient, obtain approval for funding before using a faucet.
 6. After frozen expiry, run `pnpm prediction prepare resolve`. Review the dataset hash, sum, count, threshold comparison and resolver signer. Approve this intent separately. The resolver signs the actual outcome after expiry.
 7. Run `pnpm prediction prepare claim` for the trader. Review and approve the claim. The venue burns both held outcomes, pays one collateral atom for each winning atom and charges the transaction fee in SOL. A repeated request after redemption requires an actual positive winning balance. Run `pnpm prediction inspect` and `pnpm prediction status <claim-intent-id>` for resulting balances.
 
-The prepare syntax is `prepare <operation> [parameter] [client-request-id]`. For parameterless operations, use `-` as a placeholder when supplying a new request ID. The same ID returns its original preview. Only replace an expired **unsigned** preview after new review. For an uncertain submission, check its original intent. `pnpm prediction retry <intent-id> <approval-digest>` can retransmit the identical signed message during validity after configured providers report no observed signature. Unknown and mismatched outcomes remain unresolved. Preserve the SQLite journal and run directory across restarts.
+The prepare syntax is `prepare <operation> [parameter] [client-request-id]`. For parameterless operations, use `-` as a placeholder when supplying a new request ID. The same ID returns its original preview. Only replace an expired **unsigned** preview after new review. For an uncertain submission, check its original intent. `pnpm prediction retry <intent-id> <approval-digest>` can retransmit the identical signed message during validity after OrbitFlare and public Devnet report no observed signature at fresh verified contexts. Unknown and mismatched outcomes remain unresolved. Preserve the SQLite journal and run directory across restarts.
 
 ## Adapter and HTTP
 

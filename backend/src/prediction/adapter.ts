@@ -11,6 +11,7 @@ export const tokenData = z.object({
     info: z.object({
       owner: z.string(),
       mint: z.string(),
+      state: z.string().optional(),
       tokenAmount: z.object({
         amount: z.string().regex(/^(0|[1-9]\d*)$/),
         decimals: z.int(),
@@ -18,6 +19,67 @@ export const tokenData = z.object({
     }),
   }),
 });
+export async function inspectWalletFunding(
+  rpc: Pick<Rpc, "balance" | "getAccount" | "tokens">,
+  wallet: string,
+  solMin: bigint | null,
+  tokenMin: bigint | null,
+  listTokenAccounts = false,
+) {
+  const associatedAccount = getAssociatedTokenAddressSync(
+    new PublicKey(m.collateralMint),
+    new PublicKey(wallet),
+    true,
+  ).toBase58();
+  const [lamports, associated] = await Promise.all([
+    rpc.balance(wallet),
+    rpc.getAccount(associatedAccount),
+  ]);
+  const check = (account: NonNullable<typeof associated.value>) => {
+    const { info } = tokenData.parse(account.data).parsed;
+    if (
+      account.executable ||
+      account.owner !== m.tokenProgram ||
+      info.mint !== m.collateralMint ||
+      info.owner !== wallet ||
+      info.tokenAmount.decimals !== m.collateralDecimals
+    )
+      throw blocked("Unexpected mUSDC token account");
+    return { atoms: BigInt(info.tokenAmount.amount), state: info.state };
+  };
+  const ata = associated.value ? check(associated.value) : null;
+  const available = ata?.state === "initialized" ? ata.atoms : 0n;
+  const inventory = listTokenAccounts
+    ? await rpc.tokens(wallet, m.collateralMint)
+    : null;
+  const inspected = inventory
+    ? inventory.value.map(({ pubkey, account }) => ({
+        address: pubkey,
+        atoms: check(account).atoms.toString(),
+      }))
+    : ata
+      ? [{ address: associatedAccount, atoms: ata.atoms.toString() }]
+      : [];
+  return {
+    wallet,
+    lamports: lamports.toString(),
+    mUsdcAtoms: inventory
+      ? inspected
+          .reduce((total, account) => total + BigInt(account.atoms), 0n)
+          .toString()
+      : null,
+    associatedAccount,
+    associatedAccountSlot: associated.context.slot,
+    availableMusdcAtoms: available.toString(),
+    accounts: inspected,
+    funded:
+      solMin !== null &&
+      tokenMin !== null &&
+      lamports >= solMin &&
+      available >= tokenMin,
+  };
+}
+
 export interface PredictionAdapter {
   readonly mode: "devnet";
   verifyDeployment(): Promise<Deployment>;

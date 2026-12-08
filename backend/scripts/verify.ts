@@ -1,16 +1,12 @@
 import { config } from "../src/config/env";
-import { providers, Rpc, type Provider } from "../src/rpc/client";
+import { providers, publicDevnet, Rpc } from "../src/rpc/client";
 import { PredictDevnet } from "../src/prediction/adapter";
 async function main() {
   const c = config();
   const publicCheck = process.argv.includes("--public");
-  const upstreams: Provider[] = publicCheck
-    ? [{ name: "public-devnet", url: "https://api.devnet.solana.com" }]
-    : providers(c);
-  if (!publicCheck && upstreams.length < 2) {
-    console.error(
-      "BLOCKED: both sponsor endpoints required for cross-verification",
-    );
+  const upstreams = publicCheck ? [publicDevnet] : providers(c);
+  if (!upstreams.length) {
+    console.error("BLOCKED: configure the OrbitFlare Devnet RPC");
     process.exitCode = 2;
   }
   for (const upstream of upstreams) {

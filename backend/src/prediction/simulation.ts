@@ -3,6 +3,7 @@ import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { SWAP_FEE_BPS } from "@pm-amm/sdk";
 import { Transaction } from "@solana/web3.js";
 import { z } from "zod";
+import { address } from "../api/contracts";
 import { blocked } from "../api/errors";
 const parsed = z.object({
   programId: z.string(),
@@ -16,6 +17,14 @@ const compiled = z.object({
   accounts: z.array(z.int()),
   data: z.string(),
 });
+const addressed = z.object({
+  programId: address,
+  accounts: z.array(address),
+  data: z.string(),
+});
+const binary = z.union([compiled, addressed]);
+const tokenProgram = TOKEN_PROGRAM_ID.toBase58();
+
 export function buyFill(
   instructions: unknown[],
   transaction: Transaction,
@@ -38,7 +47,7 @@ export function buyFill(
     let kind: string, source: unknown, to: unknown, atoms: bigint;
     const p = parsed.safeParse(value);
     if (p.success) {
-      if (p.data.programId !== TOKEN_PROGRAM_ID.toBase58()) continue;
+      if (p.data.programId !== tokenProgram) continue;
       const { type, info } = p.data.parsed;
       if (type !== "transfer" && type !== "mintTo") continue;
       kind = type;
@@ -46,13 +55,28 @@ export function buyFill(
       to = type === "transfer" ? info.destination : info.account;
       atoms = BigInt(z.string().regex(/^\d+$/).parse(info.amount));
     } else {
-      const ix = compiled.parse(value);
-      if (keys[ix.programIdIndex] !== TOKEN_PROGRAM_ID.toBase58()) continue;
+      const ix = binary.parse(value);
+      const programId =
+        "programId" in ix ? ix.programId : keys[ix.programIdIndex];
+      if (programId !== tokenProgram) continue;
       const b = Buffer.from(utils.bytes.bs58.decode(ix.data));
       if (b.length !== 9 || (b[0] !== 3 && b[0] !== 7)) continue;
       kind = b[0] === 7 ? "mintTo" : "transfer";
-      source = keys[ix.accounts[0]!];
-      to = keys[ix.accounts[1]!];
+      const [from, destination] =
+        "programId" in ix
+          ? ix.accounts
+          : ix.accounts.map((index) => keys[index]);
+      if (
+        !from ||
+        !destination ||
+        !keys.includes(from) ||
+        !keys.includes(destination)
+      )
+        throw blocked(
+          "Simulation token instruction references unexpected accounts",
+        );
+      source = from;
+      to = destination;
       atoms = b.readBigUInt64LE(1);
     }
     if (kind === "mintTo" && source === accounts.mint && to === accounts.output)
