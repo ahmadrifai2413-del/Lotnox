@@ -1,4 +1,28 @@
-# Phase A1 progress
+# Developer A progress
+
+## Phase A2
+
+- Revalidated the A1 baseline on `dev/perp` at `78a5e83ead64a32cdae7a2b8ee36ff3e687bcfef`. The fetched `main` and `dev/perp` refs both pointed to that commit. `git ls-remote --symref origin HEAD` advertised `dev/perp` as the default during inspection.
+- Before source edits, reran the A1 baseline with Rust 1.92.0 and Node.js 24.23.0. Nine Rust tests and eight TypeScript tests passed. The fresh Percolator probe also verified the wrapper, matcher and reference market mint. [A2 venue evidence](evidence/percolator-a2.md)
+- Provisioned official workspace-local Anchor CLI 0.32.1 and Agave 4.4.1, including `solana-keygen`, `solana-test-validator`, and its bundled `cargo-build-sbf` 4.5.0. Windows PATH lacked those tools and Rust. The existing Ubuntu WSL2 environment provided the isolated runtime. AVM was absent. [Registry security review](evidence/registry-a2-review.md)
+- Derived the planned program ID and PDAs from the dedicated protected Devnet keys. The first Devnet read at finalized slot `530751593` found no program account and zero lamports at both wallet addresses. The SIMD-0500 feature account reported activation at slot `528768000`, so the new deployment requires sBPFv3. [Planned identity](manifests/h100-devnet.json)
+- `anchor idl build` generated the IDL at the planned program ID with eight instructions and three accounts. The updated Rust host tests passed 9/9 and the strict TypeScript suite passed 13/13. Frozen package install, peer check, and package dry run passed. The package includes the generated IDL. The actual Devnet registry read returned `null`; the TypeScript schema and readiness tests use local RPC fixtures.
+- Platform-tools v1.56 matched the official GitHub SHA-256 digest `afdad6e0672942b00d69fc51ebde0d182c9b9ed21e078357fcedb50f921dae2d`. Its Rust compiler reports `1.89.0-dev`. Use it with the Agave-bundled `cargo-build-sbf` 4.5.0 and build for `--arch v3`. [Official platform-tools release](https://github.com/anza-xyz/platform-tools/releases/tag/v1.56)
+- The actual sBPFv3 build passed. LiteSVM executed all 10 integration tests successfully against the 329,136-byte ELF. [Build and test evidence](evidence/registry-a2-build.md)
+- At finalized Devnet slot `530763731`, the deployer had 0 SOL and the executable and ProgramData accounts were absent. The retained rent estimate was 0.850331950 SOL, with a conservative funding budget of 1.718282025 Devnet SOL. [Deployment preflight](evidence/registry-a2-preflight.json)
+- After the faucet credit, finalized preflight observed 2.5 Devnet SOL, unused deployment accounts and an active sBPFv3 gate. The updated funding bound was 1.700047625 SOL against the approved 2 SOL cap, including temporary buffer funding and a 0.001745 SOL maximum fee estimate. [Funded preflight](evidence/registry-a2-funded-preflight.json)
+- Deployed at slot `530768832` and verified executable ownership, the ProgramData upgrade authority, and a byte-for-byte match to the approved ELF. Atomic setup finalized at slot `530769260`, creating Config, Market and Oracle and publishing `3500000` atoms at scale 6, source `admin_test`, sequence `1`, Unix timestamp `1796720133`. The registry remained paused. [Finalized receipts and decoded state](evidence/registry-a2-finalized.json)
+- Reconciled 345 deployment transactions and one setup transaction. Total locked rent was 0.850331950 SOL, total fees were 0.001745000 SOL, and the remaining balance was 1.647923050 Devnet SOL. The deployment buffer closed. [Cost and balance evidence](evidence/registry-a2-finalized.json)
+- After deployment, Rust formatting and 9 host tests, 10 LiteSVM ELF tests, TypeScript typecheck and 13 TypeScript tests passed. The public adapter read the real finalized PDAs and returned both attested signatures, `admin_test` provenance, and independent registry and venue availability. [Public adapter read](evidence/registry-a2-adapter-read.json)
+
+| A2 gate | Acceptance | Remaining work |
+|---|---|---|
+| SC-1 | PASS | The SBF build and local tests passed, and the finalized deployment, atomic initialization, and on-chain price read are recorded. |
+| PERP-1 | BLOCKED | Obtain legitimate H100 market access and verify collateral, units, oracle, matcher, LP and keeper configuration. |
+| PERP-2 | BLOCKED | Obtain a real quote and verify a confirmed long with actual fill and margin after approval. |
+| PERP-3 | BLOCKED | Prove no-flip execution with a user price limit, then confirm a close and reconcile on-chain PnL, fees, funding, and position size. |
+
+## Phase A1 archive
 
 Completed on 8 December 2026 WIB. Reviewed the full Developer A PRD and Shared Integration Contract v1.0 before implementation. The workspace started empty, with no Git metadata or Developer B/F files. All project changes are under `perp/`.
 

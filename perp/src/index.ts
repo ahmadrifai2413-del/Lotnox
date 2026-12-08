@@ -1,11 +1,13 @@
 import { PublicKey } from '@solana/web3.js';
 import bs58 from 'bs58';
+import { createRegistryConnection, readRegistrySnapshot, RegistryReadError } from './registry.js';
 import type { CloseRequest, CollateralRequest, PerpAdapter, PositionRequest, Side } from './types.js';
 
 export type * from './types.js';
+export { registryAvailability } from './registry.js';
 
-export type PerpAdapterConfig = { mode: 'devnet' };
-export type PerpErrorCode = 'INVALID_INPUT' | 'NOT_FOUND' | 'INTEGRATION_BLOCKED' | 'UNSUPPORTED';
+export type PerpAdapterConfig = { mode: 'devnet'; registryRpcUrl?: string };
+export type PerpErrorCode = 'INVALID_INPUT' | 'NOT_FOUND' | 'INTEGRATION_BLOCKED' | 'RPC_UNAVAILABLE' | 'UNSUPPORTED';
 
 export class PerpError extends Error {
   constructor(readonly code: PerpErrorCode, message: string) {
@@ -79,10 +81,17 @@ function blocked(): never {
   throw new PerpError('INTEGRATION_BLOCKED', blockedReason);
 }
 
-// The initial release exposes the v1 boundary while the venue and registry are unavailable.
+// Registry reads can be enabled independently from venue operations.
 export function createPerpAdapter(config: PerpAdapterConfig): PerpAdapter {
   if (config?.mode !== 'devnet') {
     throw new PerpError('INVALID_INPUT', 'The Compute Market perp adapter requires Devnet mode.');
+  }
+  let registryConnection;
+  try {
+    registryConnection = config.registryRpcUrl === undefined ? null : createRegistryConnection(config.registryRpcUrl);
+  } catch (error) {
+    if (error instanceof RegistryReadError) throw new PerpError(error.code, error.message);
+    throw error;
   }
 
   return {
@@ -103,7 +112,14 @@ export function createPerpAdapter(config: PerpAdapterConfig): PerpAdapter {
     },
     async getRegistry(id) {
       requireMarket(id);
-      return null;
+      if (!registryConnection) return null;
+      try {
+        const snapshot = await readRegistrySnapshot(registryConnection);
+        return snapshot?.registry ?? null;
+      } catch (error) {
+        if (error instanceof RegistryReadError) throw new PerpError(error.code, error.message);
+        throw error;
+      }
     },
     async getCollateral(input) {
       requirePosition(input);

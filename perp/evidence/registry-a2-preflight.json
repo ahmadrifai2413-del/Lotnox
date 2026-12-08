@@ -1,0 +1,29 @@
+{
+  "network": "devnet",
+  "target": {
+    "program": "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J",
+    "programData": "AKdXHrfg5Ls18SRe48YoxsxoGPPM9uAmEAUeUsB6EoKr",
+    "config": "3CLm7ZKtogpcqF9TTJAfM4ci6g2hd2PguLvYBEuFeJay",
+    "market": "CPiAd7Wb59316gihuhVY5HgyGQPVW6pTmCS2gxGimYyP",
+    "oracle": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR"
+  },
+  "observedSlot": 530763731,
+  "programAccountExists": false,
+  "programDataAccountExists": false,
+  "deployer": {
+    "address": "8Amz9AzeDAT2DTp2oAy9Pys3amXpYzW5ZPGnUH57iXiu",
+    "balanceLamports": "0"
+  },
+  "publisher": {
+    "address": "HmNoRkVj5zPfA7NrcLfF7Ryo5jdCm6ABmih3FiA2RLFd",
+    "balanceLamports": "0"
+  },
+  "deployment": {
+    "artifactBytes": 329136,
+    "sha256": "2cb68cdb37ccd40911f41ce8e9886042c24176eeda4a78c39565d42f25d97609",
+    "retainedRentLamports": "850331950",
+    "temporaryBufferRentLamports": "847950075",
+    "fundingBudgetLamports": "1718282025",
+    "funded": false
+  }
+}

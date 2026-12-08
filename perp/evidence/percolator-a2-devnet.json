@@ -1,0 +1,85 @@
+{
+  "observedAt": "2026-12-08T07:56:20.787Z",
+  "network": "devnet",
+  "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "commitment": "finalized",
+  "accountsSlot": 530754436,
+  "sdkVersion": "8.0.0",
+  "programs": {
+    "wrapper": {
+      "address": "ETDLAdiAyWnEUngspYczTXUceT6X8f92eZQvr8nmSkWB",
+      "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "executable": true,
+      "verified": true
+    },
+    "matcher": {
+      "address": "EDKKgRaVHna6FCxiY1kgMzegD9rpaN1nwJNSzAzeBUBX",
+      "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "executable": true,
+      "verified": true
+    }
+  },
+  "sampleMarket": {
+    "address": "9EPm8nB8Fs7WcEZgE1WGFPTGc6rAzD6GhFJyMm4dEFHn",
+    "name": "Percolator reference market",
+    "owner": "ETDLAdiAyWnEUngspYczTXUceT6X8f92eZQvr8nmSkWB",
+    "executable": false,
+    "verifiedOwner": true,
+    "layout": {
+      "dataLength": 33900,
+      "decoder": "parseWrapperConfigV17",
+      "marketAdmin": "GE8NTjew1sjLVb53J1jUczDKFwn6CAqT1HhbLZ8363QV",
+      "oracleMode": 3,
+      "maxStalenessSeconds": "0"
+    },
+    "mint": {
+      "address": "DJ54k4wH92NTtNP8RuHAwG8si1bevXEknzctDdqYN8eC",
+      "slot": 530754437,
+      "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "verified": true,
+      "decimals": 6
+    },
+    "decodeError": null
+  },
+  "h100Market": {
+    "address": null,
+    "verification": "UNVERIFIED"
+  },
+  "signers": [
+    {
+      "role": "DEPLOYER",
+      "address": null,
+      "balanceLamports": null,
+      "slot": null,
+      "status": "UNVERIFIED"
+    },
+    {
+      "role": "ORACLE_PUBLISHER",
+      "address": null,
+      "balanceLamports": null,
+      "slot": null,
+      "status": "UNVERIFIED"
+    },
+    {
+      "role": "LP",
+      "address": null,
+      "balanceLamports": null,
+      "slot": null,
+      "status": "UNVERIFIED"
+    },
+    {
+      "role": "KEEPER",
+      "address": null,
+      "balanceLamports": null,
+      "slot": null,
+      "status": "UNVERIFIED"
+    },
+    {
+      "role": "TRADER",
+      "address": null,
+      "balanceLamports": null,
+      "slot": null,
+      "status": "UNVERIFIED"
+    }
+  ]
+}

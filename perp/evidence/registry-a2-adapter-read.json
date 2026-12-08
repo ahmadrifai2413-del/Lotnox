@@ -1,0 +1,39 @@
+{
+  "network": "devnet",
+  "commitment": "finalized",
+  "checkedAt": "2026-12-08T08:59:12.087Z",
+  "adapter": "@compute-market/perp createPerpAdapter",
+  "registry": {
+    "programId": "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J",
+    "marketPda": "CPiAd7Wb59316gihuhVY5HgyGQPVW6pTmCS2gxGimYyP",
+    "oraclePda": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
+    "status": "paused",
+    "venuePriceLinked": false,
+    "evidenceSignatures": [
+      "3BTLz6uQzAowcaRz6zMQwdxZa5KnMyJ8vPTxKBCQRGimFDL7Rd8ZAZb3Z8G84eogMNLnuXuSB1XdPXhcTjaHSS3E",
+      "2fJmuknToPMyo8hPteTtydER4kBYakyXyGiAuD9jWzuTv4sr9MRvwoQ6i4v3a3AFJTgsHUSyPxmzskoCqfE9ftNF"
+    ],
+    "referencePrice": {
+      "price": {
+        "atoms": "3500000",
+        "scale": 6,
+        "unit": "USD/GPU_HOUR"
+      },
+      "source": "admin_test",
+      "observedAt": "2026-12-08T08:55:33.000Z",
+      "observedSlot": 530769260,
+      "stale": true,
+      "feedAddress": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
+      "maxAgeSeconds": 60
+    }
+  },
+  "customRegistryAvailability": "degraded",
+  "venueAvailability": "blocked",
+  "venueCapabilities": {
+    "long": false,
+    "short": false,
+    "safeClose": false,
+    "deposit": false,
+    "withdraw": false
+  }
+}

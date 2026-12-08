@@ -1,4 +1,4 @@
-# Developer A Phase A1 handoff
+# Developer A registry and Percolator handoff
 
 ## Registry and oracle
 
@@ -14,7 +14,7 @@ All PDAs are derived with the actual program ID. The contract starts with one st
 - `register_venue` records a venue tuple once. It checks an executable venue, a nonempty data account owned by it, and an initialized legacy SPL mint, recording the mint decimals from the account. Verify the venue market layout and its configured collateral mint independently before registering. Venue registration records a mapping. The program has no venue CPI or custody.
 - `initialize_oracle` sets a freshness limit between 1 and 3,600 seconds. Before the first publication, the stored sequence is zero. `update_price` uses the next sequence and a strictly later Clock slot with a nondecreasing Clock timestamp. `USD/GPU_HOUR` prices use scale 6 and accept 1 through 1,000,000,000,000 atoms. Publish events include authority, source, price, slot, and sequence. Every price is `admin_test` / **Harga uji**.
 - `set_market_status` requires a fresh observation to activate. Paused markets permit fresh publishes. Readers must evaluate `stale` at observation time, since an active status can outlast its price. Status applies to this registry alone. `venuePriceLinked` remains false pending on-chain proof. A2 should record both signatures and independent slots if it publishes to both programs.
-- `rotate_authority` and `rotate_oracle_publisher` require an authorized proposal and acceptance by the named successor. Config rotation uses the current admin as proposer. Publisher rotation uses the Config admin. The active authority retains its permissions until acceptance. Keep the admin and publisher roles separate when selecting successors.
+- `rotate_authority` and `rotate_oracle_publisher` require an authorized proposal and acceptance by the named successor. The active authority retains its permissions until acceptance. Admin rotation validates the canonical H100 oracle PDA, including before its initialization. Oracle initialization and both rotations enforce separation between active and pending admin and publisher roles.
 
 ## Percolator investigation
 
@@ -29,6 +29,10 @@ The playground app's pinned commit specifies SDK 8.0.0. The installed SDK matche
 | Safe close | `buildRebalanceReduceIx` and `planReduceOnlyExit` expose tag 44 `RebalanceReduce`. The SDK helper takes a reduction size and position epoch. Its arguments lack a user limit price. | Verify deployed execution-time reduction semantics with concurrent fills and enforce `CloseRequest.limitPrice` on-chain. Keep `safeClose` false pending both proofs. |
 | Settlement | The v1 boundary retains settled fill and PnL fields independently from current positions. Actual H100 denominations and settlement artifacts remain unknown. | Compare confirmed transaction/state evidence to entry/exit prices, actual fill, remainder, collateral mint, and available funding/fees. Keep unknown costs null. |
 
-## A2 entry points
+## A2 integration and approval gates
 
-The registry can advance independently of venue access. Install Anchor CLI 0.32.1 and verify the current Devnet SBF build requirements. The public Devnet RPC returned `solana-core` `4.5.0-rc.1` during A1. Set `COMPUTE_MARKET_PROGRAM_ID` from the selected keypair, then build SBF, generate the Anchor IDL and TypeScript client, and run isolated tests covering initializer takeover, duplicate initialization, wrong PDA/owner/mint/signer and status transitions. For deployment, use a distinct approved Devnet signer and verify the resulting executable, account owners and signatures. Populate registry and venue manifest values from their own evidence. [Anza SBF tooling and architecture requirements](https://github.com/anza-xyz/cargo-build-sbf)
+The manifest records the finalized Devnet program and PDAs, the deployment and setup signatures, and the verified receipt. The SDK's `getRegistry` path reads the registry even while Percolator is blocked. B can map `registryAvailability()` into its existing `customRegistry` capability. The registry is currently `degraded` because its status is paused. `referencePrice.source` is `admin_test`, and `venuePriceLinked` remains false. Preserve the separation when pricing, quoting, or serving backend endpoints.
+
+Use `node scripts/registry-devnet.mjs verify-deployment` to check the executable and finalized ELF bytes against the local artifact, and `node scripts/registry-devnet.mjs read` for the public registry. The oracle published 3.50 `USD/GPU_HOUR` at slot `530769260` with a 60-second freshness limit. The recorded live adapter read shows the retained observation as stale. The guarded deploy and setup commands are first-deployment tools and reject existing accounts. Any future state-changing operations require separate approval. [Build evidence](evidence/registry-a2-build.md) · [Funded preflight](evidence/registry-a2-funded-preflight.json) · [Finalized receipts](evidence/registry-a2-finalized.json) · [Public adapter read](evidence/registry-a2-adapter-read.json)
+
+Venue discovery can resume when an authorized H100 market address/configuration or legitimate access is available. The documented Percolator oracle roles and tag-44 exit helper do not establish a direct custom-oracle integration or user limit enforcement. [Venue evidence](evidence/percolator-a2.md)

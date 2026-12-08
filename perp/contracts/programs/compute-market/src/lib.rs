@@ -65,11 +65,7 @@ pub mod compute_market {
             RegistryError::InvalidMaxAge
         );
         let publisher = ctx.accounts.publisher.key();
-        require_keys_neq!(
-            publisher,
-            ctx.accounts.admin.key(),
-            RegistryError::InvalidAuthority
-        );
+        require_distinct_publisher(&ctx.accounts.config, publisher)?;
         ctx.accounts.oracle.set_inner(Oracle {
             market: ctx.accounts.market.key(),
             publisher,
@@ -118,13 +114,19 @@ pub mod compute_market {
     }
 
     pub fn rotate_authority(ctx: Context<RotateAuthority>, change: AuthorityChange) -> Result<()> {
+        let signer = ctx.accounts.signer.key();
+        let candidate = match &change {
+            AuthorityChange::Propose { successor } => *successor,
+            AuthorityChange::Accept => signer,
+        };
+        require_distinct_admin(&ctx.accounts.oracle, candidate)?;
         let config = &mut *ctx.accounts.config;
         let current_admin = config.admin;
         change_authority(
             &mut config.admin,
             &mut config.pending_admin,
             current_admin,
-            ctx.accounts.signer.key(),
+            signer,
             change,
         )
     }
@@ -134,25 +136,52 @@ pub mod compute_market {
         change: AuthorityChange,
     ) -> Result<()> {
         let oracle = &mut *ctx.accounts.oracle;
-        let admin = ctx.accounts.config.admin;
-        if let AuthorityChange::Propose { successor } = &change {
-            require_keys_neq!(*successor, admin, RegistryError::InvalidAuthority);
-        }
-        if matches!(&change, AuthorityChange::Accept) {
-            require_keys_neq!(
-                ctx.accounts.signer.key(),
-                admin,
-                RegistryError::InvalidAuthority
-            );
-        }
+        let signer = ctx.accounts.signer.key();
+        let candidate = match &change {
+            AuthorityChange::Propose { successor } => *successor,
+            AuthorityChange::Accept => signer,
+        };
+        require_distinct_publisher(&ctx.accounts.config, candidate)?;
         change_authority(
             &mut oracle.publisher,
             &mut oracle.pending_publisher,
-            admin,
-            ctx.accounts.signer.key(),
+            ctx.accounts.config.admin,
+            signer,
             change,
         )
     }
+}
+
+fn require_distinct_publisher(config: &Config, candidate: Pubkey) -> Result<()> {
+    require!(
+        candidate != config.admin && config.pending_admin != Some(candidate),
+        RegistryError::InvalidAuthority
+    );
+    Ok(())
+}
+
+fn require_distinct_admin(account: &UncheckedAccount, candidate: Pubkey) -> Result<()> {
+    let market = Pubkey::find_program_address(&[MARKET_SEED, H100_ID], &crate::ID).0;
+    let oracle = Pubkey::find_program_address(&[ORACLE_SEED, market.as_ref()], &crate::ID).0;
+    require_keys_eq!(account.key(), oracle, RegistryError::InvalidOracleAccount);
+    require!(!account.executable, RegistryError::InvalidOracleAccount);
+    if account.owner == &anchor_lang::system_program::ID && account.data_is_empty() {
+        return Ok(());
+    }
+
+    require_keys_eq!(
+        *account.owner,
+        crate::ID,
+        RegistryError::InvalidOracleAccount
+    );
+    let data = account.try_borrow_data()?;
+    let oracle = Oracle::try_deserialize(&mut &data[..])?;
+    require_keys_eq!(oracle.market, market, RegistryError::InvalidOracleAccount);
+    require!(
+        candidate != oracle.publisher && oracle.pending_publisher != Some(candidate),
+        RegistryError::InvalidAuthority
+    );
+    Ok(())
 }
 
 fn change_authority(
@@ -263,6 +292,8 @@ pub struct RotateAuthority<'info> {
     pub signer: Signer<'info>,
     #[account(mut, seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Account<'info, Config>,
+    /// CHECK: The handler requires the canonical H100 oracle PDA and validates its owner and data if initialized.
+    pub oracle: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]

@@ -52,5 +52,31 @@
     "capabilities": { "long": false, "short": false, "safeClose": false, "deposit": false, "withdraw": false }
   },
   "publicAuthorities": { "deployer": null, "oraclePublisher": null, "lp": null, "keeper": null, "trader": null },
-  "registry": { "verification": "UNVERIFIED", "programId": null, "configPda": null, "marketPda": null, "oraclePda": null, "evidenceSignatures": [] }
+  "registry": {
+    "availability": "degraded",
+    "verification": "VERIFIED_FINALIZED",
+    "reason": "The custom Devnet registry is initialized and paused. Its admin_test reference has a 60-second freshness limit and no verified venue linkage.",
+    "preflightEvidence": "../evidence/registry-a2-funded-preflight.json",
+    "verificationEvidence": "../evidence/registry-a2-finalized.json",
+    "programId": "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J",
+    "programData": "AKdXHrfg5Ls18SRe48YoxsxoGPPM9uAmEAUeUsB6EoKr",
+    "configPda": "3CLm7ZKtogpcqF9TTJAfM4ci6g2hd2PguLvYBEuFeJay",
+    "marketPda": "CPiAd7Wb59316gihuhVY5HgyGQPVW6pTmCS2gxGimYyP",
+    "oraclePda": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
+    "deploymentSlot": 530768832,
+    "initializationSlot": 530769260,
+    "evidenceSignatures": [
+      "3BTLz6uQzAowcaRz6zMQwdxZa5KnMyJ8vPTxKBCQRGimFDL7Rd8ZAZb3Z8G84eogMNLnuXuSB1XdPXhcTjaHSS3E",
+      "2fJmuknToPMyo8hPteTtydER4kBYakyXyGiAuD9jWzuTv4sr9MRvwoQ6i4v3a3AFJTgsHUSyPxmzskoCqfE9ftNF"
+    ],
+    "planned": {
+      "programId": "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J",
+      "programData": "AKdXHrfg5Ls18SRe48YoxsxoGPPM9uAmEAUeUsB6EoKr",
+      "configPda": "3CLm7ZKtogpcqF9TTJAfM4ci6g2hd2PguLvYBEuFeJay",
+      "marketPda": "CPiAd7Wb59316gihuhVY5HgyGQPVW6pTmCS2gxGimYyP",
+      "oraclePda": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
+      "deployer": "8Amz9AzeDAT2DTp2oAy9Pys3amXpYzW5ZPGnUH57iXiu",
+      "publisher": "HmNoRkVj5zPfA7NrcLfF7Ryo5jdCm6ABmih3FiA2RLFd"
+    }
+  }
 }
