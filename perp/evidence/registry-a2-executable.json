@@ -1,0 +1,15 @@
+{
+  "network": "devnet",
+  "programId": "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J",
+  "programData": "AKdXHrfg5Ls18SRe48YoxsxoGPPM9uAmEAUeUsB6EoKr",
+  "executable": true,
+  "programOwner": "BPFLoaderUpgradeab1e11111111111111111111111",
+  "programDataOwner": "BPFLoaderUpgradeab1e11111111111111111111111",
+  "upgradeAuthority": "8Amz9AzeDAT2DTp2oAy9Pys3amXpYzW5ZPGnUH57iXiu",
+  "observedSlot": 530769227,
+  "deployedSlot": 530768832,
+  "programLamports": "422300",
+  "programDataLamports": "847970675",
+  "artifactBytes": 329136,
+  "sha256": "2cb68cdb37ccd40911f41ce8e9886042c24176eeda4a78c39565d42f25d97609"
+}

@@ -22,4 +22,6 @@ pub enum RegistryError {
     InvalidMaxAge,
     #[msg("Checked arithmetic overflow")]
     ArithmeticOverflow,
+    #[msg("Expected the canonical H100 oracle account or its uninitialized PDA")]
+    InvalidOracleAccount,
 }

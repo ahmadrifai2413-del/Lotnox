@@ -1,0 +1,13 @@
+# Phase A2 Percolator findings
+
+Read-only checks on 8 December 2026 WIB. The pinned Devnet wrapper and matcher remained executable and SDK `8.0.0` decoded the published reference market. The reference market's legacy SPL mint remained initialized with six decimals. This reference is a Percolator sample. The H100 market address, collateral denomination, margin model, units and multiplier remain unknown. [Fresh Devnet observation](percolator-a2-devnet.json)
+
+| Check | Result |
+|---|---|
+| Playground access | `/`, `/create`, and `/devnet-mint` ended at `/locked` with a waitlist. `/api/markets` returned HTTP 401. No H100 setup session or market was authorized. |
+| Market creation | Deployment notes describe permissionless creation. The pinned SDK's `InitMarket` wire template uses a signing market admin, writable market account, and collateral mint. Public documentation and the SDK establish an intended permissionless protocol path. The currently deployed binary, the remaining market/matcher bootstrap steps, and an end-to-end H100 creation remain unverified. The hosted playground remains gated. |
+| Oracle interface | The pinned SDK documents Pyth/hybrid feeds via `ConfigureHybridOracle` and a separate authorized price publisher via `ConfigureAuthMark` and `PushAuthMark`. The latter uses the venue asset's signer, sequence, and market identifier. No verified interface consumes the Compute Market Anchor oracle account. The Inferra integration page responded HTTP 200. H100 feed ownership, configuration and freshness remain unverified. |
+| Matcher and keeper | `TradeCpi` uses portfolio generations, position epochs, a matcher sequence and an E6 limit. `PermissionlessCrank` is exposed by the SDK. The H100-specific LP position, matcher context, operator and crank cadence remain unverified. |
+| Close and settlement | The pinned `RebalanceReduce` helper has no user limit input. `TradeCpi` includes a price limit. No verified H100 close path establishes both the price limit and an execution-time no-flip guarantee. No position, fill or PnL was observed. |
+
+The shared adapter keeps Percolator trading `blocked`. Venue investigation is paused after the documented public checks. Legitimate ways to resume are playground access through the published process, or a maintainer-provided Devnet H100 market and its public setup parameters. Custom registry work proceeds independently. [Pinned Launch deployment notes](https://raw.githubusercontent.com/dcccrypto/percolator-launch/806c3bc3c4f188c964f1fe3441697adab673dbe1/DEVNET-V2.md) · [Playground](https://play.percolator.trade) · [Inferra](https://index.inferra.trade/integrate)

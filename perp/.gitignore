@@ -4,6 +4,7 @@
 /.tools/
 /contracts/.anchor/
 /contracts/target/
+/contracts/tests/__pycache__/
 .env
 .env.*
 !.env.example

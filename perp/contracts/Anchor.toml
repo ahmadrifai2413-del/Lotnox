@@ -1,6 +1,13 @@
 [toolchain]
 anchor_version = "0.32.1"
 
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+compute_market = "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J"
+
 [provider]
-cluster = "Devnet"
-wallet = "~/.config/compute-market/devnet/deployer.json"
+cluster = "devnet"
+wallet = "../.tools/a2/private/deployer-keypair.json"
