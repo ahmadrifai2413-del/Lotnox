@@ -19,3 +19,7 @@ The manifest tracks H100 market address, outcome mints, expiry, threshold rules 
 ## Phase B2 verification
 
 The read-only public Devnet rehearsal at finalized slot 530750039 confirmed the program, mint and DAO mUSDC recipient. Both sponsor credentials and the three funded roles were missing. The B2 adapter, HTTP prediction routes, CLI and local SDK integration tests are implemented. The funded H100 market, real quote, buy, resolution and claim are pending. See [the B2 report](PHASE_B2_REPORT.md) and [deployment evidence](../evidence/prediction/deployment.json).
+
+## Phase B3
+
+The public Devnet check verified the executable PREDICT program, six-decimal mUSDC mint and DAO recipient at finalized slot **530799332**. A separate height read returned **517841618**. Both sponsor checks, the funded-role check and Devnet operator preflight were blocked by missing configuration. The 26-route backend, fixture HTTP client, durable recovery and local signed transaction tests are covered by the [B3 report](PHASE_B3_REPORT.md). PM-1, live TX-1 and real perpetual execution remain blocked. The frontend can use the [mock handoff](../HANDOFF.md).

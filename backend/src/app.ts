@@ -1,38 +1,59 @@
-import { PredictionDesk } from "./prediction/runtime";
-import { BuyBody, ClaimBody } from "./api/openapi";
-import { address, PredictionQuoteRequestSchema } from "./api/contracts";
-import Fastify from "fastify";
-import type { FastifyRequest } from "fastify";
-import rateLimit from "@fastify/rate-limit";
+import Fastify, { LogController, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
 import { randomUUID } from "node:crypto";
-import { ZodError } from "zod";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { z, ZodError } from "zod";
 import { config, type Config } from "./config/env";
-import { providers, Rpc, type Transport } from "./rpc/client";
+import { Rpc, providers, type Transport } from "./rpc/client";
 import { ApiError, blocked } from "./api/errors";
-import type { Capabilities } from "./api/contracts";
-import { mockPerp } from "./perp/mock";
-import { fixtureMarket } from "./prediction/fixtures";
+import * as C from "./api/contracts";
+import {
+  RpcBody,
+  RelayBody,
+  SubmitBody,
+  walletParam,
+  signature,
+  id,
+} from "./api/requests";
+import { openapi, endpoints } from "./api/openapi";
+import { docs } from "./api/docs";
 import { hedge } from "./calculator/hedge";
-import { openapi } from "./api/openapi";
-import type { PerpAdapter } from "./api/contracts";
-export function createApp(
-  deps: {
-    config?: Config;
-    transport?: Transport;
-    logging?: boolean;
-    perp?: PerpAdapter;
-  } = {},
-) {
-  const c = deps.config ?? config();
-  const mock = c.MODE === "mock";
+import { mockPerp, fixtureClock } from "./perp/mock";
+import {
+  blockedPerp,
+  perpAdapterError,
+  type PerpVerification,
+} from "./perp/boundary";
+import { PerpService, unavailablePerp } from "./perp/service";
+import { PredictionService } from "./prediction/service";
+import { MarketLifecycle } from "./prediction/lifecycle";
+import { runtimeDir, readSpec } from "./prediction/runtime";
+import { PredictionStore } from "./transaction/prediction-store";
+import { PublicIntents } from "./transaction/public";
+export interface Dependencies {
+  config?: Config;
+  transport?: Transport;
+  logging?: boolean;
+  perp?: C.PerpAdapter;
+  prediction?: MarketLifecycle;
+  clock?: () => number;
+  quoteStore?: PredictionStore;
+  intentStore?: PredictionStore;
+  perpVerification?: PerpVerification;
+}
+export function createApp(deps: Dependencies = {}) {
+  const c = deps.config ?? config(),
+    mock = c.MODE === "mock";
+  const now = deps.clock ?? (mock ? () => Date.parse(fixtureClock) : Date.now);
   const rpc = new Rpc(providers(c), deps.transport);
   const app = Fastify({
-    bodyLimit: 32768,
     requestTimeout: 15000,
+    bodyLimit: 32768,
     requestIdHeader: false,
     genReqId: () => randomUUID(),
-    disableRequestLogging: true,
+    logController: new LogController({ disableRequestLogging: true }),
     logger: deps.logging
       ? {
           redact: [
@@ -44,12 +65,56 @@ export function createApp(
         }
       : false,
   });
-  app.register(cors, { origin: c.FRONTEND_ORIGIN, methods: ["GET", "POST"] });
-  app.register(rateLimit, { max: 60, timeWindow: "1 minute" });
+  const dir = runtimeDir(c.PREDICTION_RUN_DIR);
+  if (!deps.intentStore) mkdirSync(dir, { recursive: true });
+  const journal =
+    deps.intentStore ??
+    new PredictionStore(
+      join(dir, mock ? "mock.sqlite" : "intents.sqlite"),
+      now,
+    );
+  const quotes = deps.quoteStore ?? journal;
+  app.addHook("onClose", async () => {
+    if (!deps.intentStore) journal.close();
+  });
+  let lifecycle = deps.prediction;
+  const engine = () => {
+    if (mock) throw blocked("Devnet prediction disabled in mock mode");
+    return (lifecycle ??= new MarketLifecycle(rpc, readSpec(dir)));
+  };
+  const intents = new PublicIntents(
+    journal,
+    rpc,
+    c.MODE,
+    now,
+    engine,
+    deps.perpVerification,
+  );
+  const perp = new PerpService(
+    deps.perp ?? (mock ? mockPerp : blockedPerp),
+    c.MODE,
+    now,
+    quotes,
+    intents,
+    deps.perpVerification,
+  );
+  const prediction = new PredictionService(
+    c.MODE,
+    now,
+    engine,
+    quotes,
+    intents,
+  );
   const meta = (r: FastifyRequest) => ({
     mode: c.MODE,
     network: "devnet" as const,
     requestId: r.id,
+  });
+  app.register(cors, { origin: c.FRONTEND_ORIGIN, methods: ["GET", "POST"] });
+  app.register(rateLimit, { max: 60, timeWindow: "1 minute" });
+  app.addHook("onRequest", async (r) => {
+    if (r.headers.origin && r.headers.origin !== c.FRONTEND_ORIGIN)
+      throw new ApiError("UNAUTHORIZED", "Origin unavailable", 403);
   });
   app.addHook("onResponse", async (r, reply) => {
     r.log.info(
@@ -57,180 +122,207 @@ export function createApp(
       "Request completed",
     );
   });
+  app.setNotFoundHandler(() => {
+    throw new ApiError("NOT_FOUND", "Route unavailable", 404);
+  });
   app.setErrorHandler((e, r, reply) => {
-    const code =
-      e && typeof e === "object" && "statusCode" in e
-        ? Number(e.statusCode)
-        : 500;
-    const error =
+    const status = Number((e as { statusCode?: number })?.statusCode ?? 500);
+    const adapterError = r.routeOptions.url?.startsWith("/v1/perp/")
+      ? perpAdapterError(e)
+      : undefined;
+    const err =
       e instanceof ApiError
         ? e
-        : e instanceof ZodError || [400, 413, 415].includes(code)
-          ? new ApiError(
-              "INVALID_INPUT",
-              "Invalid request",
-              code === 500 ? 400 : code,
-            )
-          : code === 429
-            ? new ApiError("RATE_LIMITED", "Too many requests", 429, true)
-            : new ApiError("INTERNAL_ERROR", "Request failed", 500);
-    return reply.status(error.status).send({
+        : (adapterError ??
+          (e instanceof ZodError || [400, 413, 415].includes(status)
+            ? new ApiError(
+                "INVALID_INPUT",
+                "Invalid request",
+                status === 500 ? 400 : status,
+              )
+            : status === 429
+              ? new ApiError("RATE_LIMITED", "Too many requests", 429, true)
+              : new ApiError("INTERNAL_ERROR", "Request failed", 500)));
+    if (r.routeOptions.url === "/v1/rpc") {
+      const parsed = RpcBody.safeParse(r.body);
+      const code =
+        err.code === "UNSUPPORTED"
+          ? -32601
+          : (e as { code?: string }).code === "FST_ERR_CTP_INVALID_JSON_BODY"
+            ? -32700
+            : err.code === "INVALID_INPUT"
+              ? parsed.success
+                ? -32602
+                : -32600
+              : -32000;
+      return reply.code(err.status).send({
+        jsonrpc: "2.0",
+        id: parsed.success ? (parsed.data.id ?? null) : null,
+        error: { code, message: err.message },
+      });
+    }
+    return reply.code(err.status).send({
       error: {
-        code: error.code,
-        message: error.message,
-        retryable: error.retryable,
+        code: err.code,
+        message: err.message,
+        retryable: err.retryable,
       },
       meta: meta(r),
     });
   });
-  app.setNotFoundHandler(() => {
-    throw new ApiError("NOT_FOUND", "Route unavailable", 404);
-  });
-  let desk: PredictionDesk | undefined;
-  async function prediction() {
-    if (mock)
-      throw new ApiError(
-        "UNSUPPORTED",
-        "Mock transaction preparation is unavailable in B2",
-        409,
-      );
-    desk ??= PredictionDesk.open(rpc);
-    await desk.market.verifyDeployment();
-    await desk.market.collateralAndOutcomes();
-    return desk;
-  }
-  app.addHook("onClose", async () => {
-    desk?.store.close();
-  });
-  async function predictionCapability(): Promise<Capabilities["prediction"]> {
-    if (mock)
-      return { availability: "ready", reason: null, buy: false, claim: false };
-    try {
-      const service = await prediction();
-      const info = await service.market.inspect();
-      const pool = await service.market.pool();
-      return {
-        availability: "ready",
-        reason: null,
-        buy:
-          info.state === "open" &&
-          BigInt(pool.state.totalLpShares.toString()) > 0n,
-        claim: info.state === "resolved",
-      };
-    } catch {
-      return {
-        availability: "blocked",
-        reason: "Verified H100 market and Devnet reads required",
-        buy: false,
-        claim: false,
-      };
-    }
-  }
-  async function capabilities(): Promise<Capabilities> {
-    const health = mock ? [] : await rpc.health();
-    const healthy = health.filter((p) => p.healthy).length;
-    return {
-      perp: {
-        availability: mock ? "ready" : "blocked",
-        reason: mock ? null : "Verified perp adapter pending",
-        long: mock,
+  async function capabilities(): Promise<C.Capabilities> {
+    const [market, registry, pred, health] = await Promise.all([
+      perp.market().catch(() => null),
+      perp.registry().catch(() => null),
+      prediction.capabilities(),
+      mock ? Promise.resolve([]) : rpc.health(),
+    ]);
+    const healthy = health.filter((h) => h.healthy).length;
+    const canSend =
+      mock || health.some((p) => p.provider === "OrbitFlare" && p.healthy);
+    if (!canSend && market && market.availability !== "blocked") {
+      market.capabilities = {
+        long: false,
         short: false,
-        safeClose: mock,
+        safeClose: false,
         deposit: false,
         withdraw: false,
-      },
-      prediction: await predictionCapability(),
+      };
+      market.availability = "degraded";
+      market.reason = "Primary Devnet submission provider unavailable";
+    }
+    if (!canSend && pred.availability !== "blocked") {
+      pred.buy = false;
+      pred.claim = false;
+      pred.availability = "degraded";
+      pred.reason = "Primary Devnet submission provider unavailable";
+    }
+    if (market?.capabilities.long || market?.capabilities.short) {
+      try {
+        await perp.fresh();
+      } catch {
+        market.capabilities.long = false;
+        market.capabilities.short = false;
+        market.availability = "degraded";
+        market.reason = "Fresh perpetual oracle required";
+      }
+    }
+    return {
+      perp: market
+        ? {
+            ...market.capabilities,
+            availability: market.availability,
+            reason: market.reason,
+          }
+        : unavailablePerp,
+      prediction: pred,
       calculator: { availability: "ready" },
-      rpc: mock
+      customRegistry: !registry
         ? "blocked"
-        : healthy === 2
+        : registry.status === "active" && !registry.referencePrice.stale
           ? "ready"
-          : healthy
-            ? "degraded"
-            : "blocked",
-      customRegistry: "blocked",
+          : "degraded",
+      rpc: healthy === 2 ? "ready" : healthy ? "degraded" : "blocked",
     };
   }
-  app.addHook("onReady", async () => {
-    if (!mock) await rpc.health();
-  });
-  app.get("/health", async (r) => ({ data: { status: "ok" }, meta: meta(r) }));
-  for (const path of ["/ready", "/v1/capabilities"])
-    app.get(path, async (r) => ({ data: await capabilities(), meta: meta(r) }));
-  app.get("/openapi.json", async () => openapi);
-  const perp = deps.perp ?? (mock ? mockPerp : undefined);
-  const checkSource = (source: string) => {
-    if (mock !== (source === "mock"))
-      throw blocked("Adapter provenance differs from application mode");
+  const wallet = (r: FastifyRequest) => walletParam.parse(r.params).wallet;
+  const handlers: Record<string, (r: FastifyRequest) => unknown> = {
+    "/health": () => ({ status: "ok" }),
+    "/ready": capabilities,
+    "/v1/capabilities": capabilities,
+    "/openapi.json": () => openapi,
+    "/v1/rpc": async (r) => {
+      const b = RpcBody.parse(r.body);
+      if (
+        ![
+          "getGenesisHash",
+          "getHealth",
+          "getSlot",
+          "getBlockHeight",
+          "getLatestBlockhash",
+          "getBalance",
+          "getSignatureStatuses",
+        ].includes(b.method)
+      )
+        throw new ApiError("UNSUPPORTED", "RPC method unavailable", 409);
+      const request = RelayBody.parse(b);
+      if (mock) throw blocked("RPC disabled in mock mode");
+      return {
+        jsonrpc: "2.0",
+        id: b.id,
+        result: await rpc.relay(request),
+      };
+    },
+    "/v1/perp/market": () => perp.market(),
+    "/v1/perp/oracle": () => perp.oracle(),
+    "/v1/perp/registry": () => perp.registry(),
+    "/v1/perp/collateral/:wallet": (r) => perp.collateral(wallet(r)),
+    "/v1/perp/positions/:wallet": (r) => perp.position(wallet(r)),
+    "/v1/perp/settlements/:signature": (r) =>
+      perp.settlement(
+        walletParam.parse(r.query).wallet,
+        z.object({ signature }).parse(r.params).signature,
+      ),
+    "/v1/perp/quote": (r) => perp.quote(r.body),
+    "/v1/perp/open": (r) => perp.open(r.body),
+    "/v1/perp/close": (r) => perp.close(r.body),
+    "/v1/perp/deposit": (r) => perp.transfer("deposit", r.body),
+    "/v1/perp/withdraw": (r) => perp.transfer("withdraw", r.body),
+    "/v1/prediction/markets": async () => [await prediction.inspect()],
+    "/v1/prediction/markets/:marketId": () => prediction.inspect(),
+    "/v1/prediction/positions/:wallet": (r) => prediction.positions(wallet(r)),
+    "/v1/prediction/quote": (r) => prediction.quote(r.body),
+    "/v1/prediction/buy": (r) => prediction.buy(r.body),
+    "/v1/prediction/claim": (r) => prediction.claim(r.body),
+    "/v1/calculator/hedge": (r) => hedge(r.body),
+    "/v1/transactions/submit": (r) => {
+      const b = SubmitBody.parse(r.body);
+      return intents.submit(b.intentId, b.signedTransactionBase64);
+    },
+    "/v1/transactions/:signature": (r) =>
+      intents.observe(
+        journal.bySignature(z.object({ signature }).parse(r.params).signature),
+      ),
+    "/v1/transaction-intents/:intentId": (r) =>
+      intents.observe(
+        journal.get(z.object({ intentId: id }).parse(r.params).intentId),
+      ),
   };
-  app.get("/v1/perp/market", async (r) => {
-    if (!perp) throw blocked("Verified perp adapter pending");
-    const data = await perp.getMarket("h100-perp");
-    checkSource(data.source);
-    return { data, meta: meta(r) };
+  app.register(async (routes) => {
+    for (const [url, ep] of Object.entries(endpoints)) {
+      routes.route({
+        method: ep.body ? "POST" : "GET",
+        url,
+        config: {
+          rateLimit: {
+            max:
+              url === "/v1/rpc" || url === "/v1/transactions/submit" ? 15 : 60,
+            timeWindow: "1 minute",
+          },
+        },
+        handler: async (r, reply) => {
+          if (url === "/v1/rpc" && RpcBody.parse(r.body).id === undefined)
+            return reply.code(204).send();
+          if (
+            url.endsWith("/:marketId") &&
+            z.object({ marketId: id }).parse(r.params).marketId !==
+              "h100-yes-no"
+          )
+            throw new ApiError("NOT_FOUND", "Unknown market", 404);
+          const result = await handlers[url]!(r);
+          if (url === "/openapi.json") return result;
+          const valid = ep.data.safeParse(result);
+          if (!valid.success)
+            throw new ApiError(
+              "INTERNAL_ERROR",
+              "Invalid service response",
+              500,
+            );
+          return ep.raw ? valid.data : { data: valid.data, meta: meta(r) };
+        },
+      });
+    }
+    docs(routes);
   });
-  app.get("/v1/perp/oracle", async (r) => {
-    if (!perp) throw blocked("Verified perp oracle pending");
-    const data = await perp.getOraclePrice("h100-perp");
-    checkSource(data.source);
-    return { data, meta: meta(r) };
-  });
-  app.get("/v1/prediction/markets", async (r) => {
-    return {
-      data: [mock ? fixtureMarket : await (await prediction()).inspect()],
-      meta: meta(r),
-    };
-  });
-  app.get<{ Params: { marketId: string } }>(
-    "/v1/prediction/markets/:marketId",
-    async (r) => {
-      if (r.params.marketId !== "h100-yes-no")
-        throw new ApiError("NOT_FOUND", "Unknown market", 404);
-      return {
-        data: mock ? fixtureMarket : await (await prediction()).inspect(),
-        meta: meta(r),
-      };
-    },
-  );
-  app.get<{ Params: { wallet: string } }>(
-    "/v1/prediction/positions/:wallet",
-    async (r) => {
-      const wallet = address.parse(r.params.wallet);
-      return {
-        data: mock ? [] : [await (await prediction()).market.position(wallet)],
-        meta: meta(r),
-      };
-    },
-  );
-  app.post("/v1/prediction/quote", async (r) => {
-    const q = PredictionQuoteRequestSchema.parse(r.body);
-    return { data: await (await prediction()).quote(q), meta: meta(r) };
-  });
-  app.post("/v1/prediction/buy", async (r) => {
-    const b = BuyBody.parse(r.body);
-    const d = await prediction();
-    return {
-      data: d.wire(
-        await d.prepare(b.wallet, "buy", b.clientRequestId, b.quoteId),
-        b.clientRequestId,
-      ),
-      meta: meta(r),
-    };
-  });
-  app.post("/v1/prediction/claim", async (r) => {
-    const b = ClaimBody.parse(r.body);
-    const d = await prediction();
-    return {
-      data: d.wire(
-        await d.prepare(b.wallet, "claim", b.clientRequestId),
-        b.clientRequestId,
-      ),
-      meta: meta(r),
-    };
-  });
-  app.post("/v1/calculator/hedge", async (r) => ({
-    data: hedge(r.body),
-    meta: meta(r),
-  }));
   return app;
 }

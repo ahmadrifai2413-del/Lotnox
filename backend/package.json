@@ -12,6 +12,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "export:contract": "tsx scripts/export-contract.ts",
+    "smoke": "tsx --env-file-if-exists=.env scripts/smoke.ts",
     "test": "vitest run",
     "lint": "eslint .",
     "format:check": "prettier --check .",
@@ -20,24 +21,25 @@
     "prediction": "tsx --env-file-if-exists=.env scripts/prediction.ts"
   },
   "dependencies": {
-    "@pm-amm/sdk": "0.2.0",
     "@anchor-lang/core": "1.0.1",
+    "@fastify/cors": "11.1.0",
+    "@fastify/rate-limit": "10.3.0",
+    "@pm-amm/sdk": "0.2.0",
     "@solana/spl-token": "0.4.14",
     "@solana/web3.js": "1.98.4",
     "fastify": "5.12.8",
-    "zod": "4.6.7",
-    "@fastify/rate-limit": "10.3.0",
-    "@fastify/cors": "11.1.0",
-    "json-bigint": "1.0.0"
+    "json-bigint": "1.0.0",
+    "swagger-ui-dist": "5.32.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/json-bigint": "1.0.4",
     "@types/node": "24.10.0",
-    "typescript": "5.9.3",
-    "tsx": "4.20.6",
-    "vitest": "4.1.12",
     "eslint": "9.39.1",
+    "prettier": "3.6.2",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
     "typescript-eslint": "8.46.4",
-    "prettier": "3.6.2"
+    "vitest": "4.1.12"
   }
 }

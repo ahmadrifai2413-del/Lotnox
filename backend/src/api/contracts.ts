@@ -49,10 +49,10 @@ export const ScaledSchema = z.strictObject({
   unit: z.string().min(1),
 });
 export type Scaled = z.infer<typeof ScaledSchema>;
-const PositiveAtoms = IntSchema.refine(
-  (value) => BigInt(value) > 0n,
-  "Expected positive atoms",
-);
+const PositiveAtoms = z
+  .string()
+  .max(128)
+  .regex(/^[1-9][0-9]*$/);
 const PositiveScaled = ScaledSchema.extend({ atoms: PositiveAtoms });
 export const QuoteRequestSchema = z.strictObject({
   marketId: z.string().min(1),

@@ -6,6 +6,7 @@ import type {
 } from "../api/contracts";
 import { ApiError, invalid } from "../api/errors";
 import { QuoteRequestSchema } from "../api/contracts";
+import { fixtureQuote } from "../prediction/fixtures";
 export const fixtureClock = "2026-12-08T00:00:00Z";
 export const oracle: OraclePrice = {
   price: { atoms: "3500000", scale: 6, unit: "USD/GPU_HOUR" },
@@ -81,7 +82,23 @@ export const mockPerp: PerpAdapter = {
   close: unsupported,
   deposit: unsupported,
   withdraw: unsupported,
-  readPosition: async () => null,
+  readPosition: async ({ wallet, marketId }) =>
+    wallet === fixtureQuote.wallet && marketId === market.marketId
+      ? {
+          wallet,
+          marketId,
+          side: "long",
+          size: { atoms: "300", scale: 0, unit: "GPU_HOUR" },
+          entryPrice: structuredClone(oracle.price),
+          source: "mock",
+          observedSlot: 0,
+          margin: null,
+          unrealizedPnl: null,
+          realizedPnl: null,
+          fee: null,
+          funding: null,
+        }
+      : null,
   getRegistry: async () => null,
   getCollateral: async () => ({
     walletBalance: null,

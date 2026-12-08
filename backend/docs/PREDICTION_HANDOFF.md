@@ -49,7 +49,7 @@ The prepare syntax is `prepare <operation> [parameter] [client-request-id]`. For
 
 ## Adapter and HTTP
 
-MarketLifecycle exposes inspect, pool, collateralAndOutcomes, position, quote, purchase and claim. Purchase takes the authoritative server-stored quote. PredictionDesk binds quotes and requests to the spec hash, wallet and action, and returns the PRD PreparedIntent with legacy unsigned bytes. Pass the returned bytes to the matching user wallet for review. The HTTP process has no signing or raw submission route. B2 Devnet submission and recovery are available in the restricted CLI.
+MarketLifecycle exposes inspect, pool, collateralAndOutcomes, position, quote, purchase and claim. Purchase takes the authoritative server-stored quote. PredictionDesk binds quotes and requests to the spec hash, wallet and action, and returns the PRD PreparedIntent with legacy unsigned bytes. Pass the returned bytes to the matching user wallet for review. The public B3 API prepares and submits user buy/claim transactions through its durable intent validator. The restricted CLI continues to own operator signing and recovery for earlier B2 records. See the [B3 signing and recovery handoff](../HANDOFF.md).
 
 | Route                                                             | Input or result                                     |
 | ----------------------------------------------------------------- | --------------------------------------------------- |

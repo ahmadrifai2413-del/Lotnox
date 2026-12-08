@@ -28,6 +28,9 @@ it("checks the identical signature on both providers after a timeout", async () 
 const ok: Transport = async (_, method) =>
   ({
     getFeeForMessage: null,
+    getSignaturesForAddress: [],
+    getFirstAvailableBlock: 0,
+    isBlockhashValid: { context: { slot: 42 }, value: false },
     simulateTransaction: null,
     getTransaction: null,
     sendTransaction: null,
@@ -90,6 +93,22 @@ it("suppresses sensitive upstream failures and bounds retries", async () => {
     message: "Devnet RPC read unavailable",
   });
   expect(t).toHaveBeenCalledTimes(2);
+});
+it("keeps submission on the primary and returns a retryable error when it is unreachable", async () => {
+  const transport = vi.fn<Transport>(async (url, method, params, signal) => {
+    if (url === primary.url) throw Error("private RPC URL");
+    return ok(url, method, params, signal);
+  });
+  await expect(
+    new Rpc([primary, secondary], transport).primaryReady(),
+  ).rejects.toMatchObject({
+    code: "RPC_UNAVAILABLE",
+    retryable: true,
+    message: "Devnet RPC read unavailable",
+  });
+  expect(transport.mock.calls.map(([url, method]) => [url, method])).toEqual([
+    ["primary", "getGenesisHash"],
+  ]);
 });
 it("rejects unexpected account ownership or executable flag", async () => {
   const rpc = new Rpc([primary], ok);

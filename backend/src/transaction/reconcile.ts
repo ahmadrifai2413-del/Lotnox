@@ -1,5 +1,6 @@
-import { Transaction } from "@solana/web3.js";
-import { utils } from "@anchor-lang/core";
+import { PublicKey } from "@solana/web3.js";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { receipt } from "./receipt";
 import { Rpc } from "../rpc/client";
 import type { MarketLifecycle, Preview } from "../prediction/lifecycle";
 import { manifest } from "../prediction/manifest";
@@ -46,45 +47,36 @@ export async function reconcile(
   if (!row.signature || row.status === "confirmed" || row.status === "failed")
     return row;
   const sig = row.signature;
-  const observations = await rpc.observeAfterTimeout(sig);
-  const statuses = observations.flatMap((o) =>
-    o.observation?.value[0] ? [o.observation.value[0]] : [],
-  );
-  const finalized = statuses.filter(
-    (s) => s.confirmationStatus === "finalized",
-  );
-  if (
-    finalized.some((s) => s.err !== null) &&
-    finalized.every((s) => s.err !== null)
-  ) {
-    store.observed(id, "failed", { sig, observations });
-    return store.get(id);
-  }
-  if (!finalized.length || finalized.some((s) => s.err !== null)) {
-    store.observed(id, "unknown", { sig, observations });
-    return store.get(id);
-  }
-  store.observed(id, "unknown", {
-    signature: sig,
-    chainConfirmation: "finalized",
-    reconciliation: "pending",
-  });
-  const confirmed = await rpc.transaction(sig);
-  if (!confirmed || confirmed.meta.err !== null) return store.get(id);
-  const tx = Transaction.from(Buffer.from(confirmed.transaction[0], "base64")),
-    expected = Transaction.from(
-      Buffer.from(p.transaction.transactionBase64, "base64"),
-    );
-  if (
-    !tx.signature ||
-    utils.bytes.bs58.encode(tx.signature) !== sig ||
-    !tx.serializeMessage().equals(expected.serializeMessage()) ||
-    !tx.verifySignatures()
-  )
-    throw Error("Confirmed message differs from approved message");
+  const checked = await receipt(row, store, rpc, p.transaction);
+  if (!checked) return store.get(id);
+  const { tx, meta: confirmed } = checked;
+  const userOperation = p.operation === "buy" || p.operation === "claim";
+  const keys = tx.compileMessage().accountKeys;
+  const balances = (rows: Balance[]) =>
+    userOperation
+      ? rows.filter((b) => {
+          if (
+            b.owner !== p.signer ||
+            b.uiTokenAmount.decimals !== 6 ||
+            ![
+              manifest.collateralMint,
+              market.yes.toBase58(),
+              market.no.toBase58(),
+            ].includes(b.mint)
+          )
+            return false;
+          return keys[b.accountIndex]?.equals(
+            getAssociatedTokenAddressSync(
+              new PublicKey(b.mint),
+              new PublicKey(p.signer),
+              true,
+            ),
+          );
+        })
+      : rows;
   const changes = deltas(
-    confirmed.meta.preTokenBalances,
-    confirmed.meta.postTokenBalances,
+    balances(confirmed.meta.preTokenBalances),
+    balances(confirmed.meta.postTokenBalances),
     p.signer,
   );
   const observed = await market.pool();
@@ -127,19 +119,57 @@ export async function reconcile(
     case "claim":
       verified =
         collateralDelta === BigInt(p.expected.claimable!) &&
-        tokenDelta === -collateralDelta;
+        tokenDelta === -collateralDelta &&
+        outcomeChange?.after === "0" &&
+        observed.state.resolved &&
+        observed.state.winningSide === (p.expected.outcome === "YES" ? 1 : 2);
       break;
   }
   const position = ["buy", "claim"].includes(p.operation)
     ? await market.position(p.signer)
     : null;
-  if (position && position.observedSlot < confirmed.slot) verified = false;
+  if (position) {
+    const actual =
+      p.expected.outcome === "YES" ? position.yesBalance : position.noBalance;
+    if (
+      position.source !== "venue" ||
+      position.wallet !== p.signer ||
+      position.marketId !== manifest.marketId ||
+      position.observedSlot < confirmed.slot ||
+      actual?.mint !== token.toBase58() ||
+      (position.observedSlot === confirmed.slot &&
+        actual.atoms !== outcomeChange?.after)
+    )
+      verified = false;
+    if (
+      p.operation === "claim" &&
+      (position.outcome !== p.expected.outcome ||
+        [market.yes, market.no].some(
+          (m) => BigInt(changes[m.toBase58()]?.after ?? "0") !== 0n,
+        ))
+    )
+      verified = false;
+  }
   store.observed(id, verified ? "confirmed" : "unknown", {
     signature: sig,
     slot: confirmed.slot,
+    chainConfirmation: "finalized",
     actualFeeLamports: String(confirmed.meta.fee),
     changes,
     position,
+    result: position
+      ? {
+          predictionPosition: position,
+          balanceDelta: collateralChange
+            ? {
+                mint: manifest.collateralMint,
+                decimals: manifest.collateralDecimals,
+                symbol: "mUSDC",
+                atoms: collateralChange.delta,
+              }
+            : null,
+        }
+      : null,
     vault,
     requested: p.expected,
     requiredMusdcAtoms: p.requiredMusdcAtoms,

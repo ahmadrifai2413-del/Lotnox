@@ -2,7 +2,6 @@ import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { ApiError } from "../api/errors";
 import { hash } from "../prediction/specification";
-import type { Preview } from "../prediction/lifecycle";
 import type { PredictionQuote, TxStatus } from "../api/contracts";
 export type RecordRow = {
   id: string;
@@ -11,19 +10,88 @@ export type RecordRow = {
   signature: string | null;
   status: TxStatus;
   evidence: string | null;
+  updated: number;
+  created: number;
+  lease: number;
+  subject: string | null;
 };
 export class PredictionStore {
   readonly db: DatabaseSync;
-  constructor(path: string) {
+  constructor(
+    path: string,
+    readonly now: () => number = Date.now,
+  ) {
     this.db = new DatabaseSync(path);
     this.db.exec(
-      `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS quotes (id TEXT PRIMARY KEY, spec TEXT NOT NULL, data TEXT NOT NULL);CREATE TABLE IF NOT EXISTS intents (id TEXT PRIMARY KEY, binding TEXT NOT NULL, request TEXT NOT NULL UNIQUE, resource TEXT NOT NULL, payload TEXT NOT NULL, signature TEXT UNIQUE, status TEXT NOT NULL, evidence TEXT);CREATE UNIQUE INDEX IF NOT EXISTS pending ON intents(resource) WHERE status IN ('submitted','unknown');`,
+      `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS quotes (id TEXT PRIMARY KEY, spec TEXT NOT NULL, data TEXT NOT NULL);CREATE TABLE IF NOT EXISTS intents (id TEXT PRIMARY KEY, binding TEXT NOT NULL, request TEXT NOT NULL UNIQUE, resource TEXT NOT NULL, payload TEXT NOT NULL, signature TEXT UNIQUE, status TEXT NOT NULL, evidence TEXT);`,
+    );
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.db.exec(
+        "CREATE UNIQUE INDEX IF NOT EXISTS pending_signed ON intents(resource) WHERE signature IS NOT NULL AND status IN ('submitted','unknown'); DROP INDEX IF EXISTS pending",
+      );
+      const columns = this.db.prepare("PRAGMA table_info(intents)").all();
+      for (const name of ["created", "updated", "lease"])
+        if (!columns.some((c) => c.name === name))
+          this.db.exec(
+            `ALTER TABLE intents ADD COLUMN ${name} INTEGER NOT NULL DEFAULT 0`,
+          );
+      if (!columns.some((c) => c.name === "subject")) {
+        this.db.exec(
+          "ALTER TABLE intents ADD COLUMN subject TEXT; UPDATE intents SET subject=coalesce(json_extract(payload,'$.signer'),json_extract(payload,'$.publicIntent.wallet')) || '/' || coalesce(json_extract(payload,'$.market'),json_extract(payload,'$.publicIntent.marketId'))",
+        );
+      }
+      this.db.exec(
+        "CREATE INDEX IF NOT EXISTS pending_subject ON intents(subject) WHERE signature IS NOT NULL AND status IN ('submitted','unknown')",
+      );
+      this.db.exec(
+        "CREATE INDEX IF NOT EXISTS quote_expiry ON quotes(julianday(json_extract(data,'$.expiresAt'))); CREATE UNIQUE INDEX IF NOT EXISTS reviewed_quote ON intents(json_extract(payload,'$.request.quoteId')) WHERE json_extract(payload,'$.publicIntent') IS NOT NULL AND json_extract(payload,'$.request.quoteId') IS NOT NULL; COMMIT",
+      );
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+  putQuote<T extends { expiresAt: string }>(spec: string, id: string, data: T) {
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const cutoff = new Date(this.now()).toISOString();
+      this.db
+        .prepare(
+          "DELETE FROM quotes WHERE julianday(json_extract(data,'$.expiresAt')) <= julianday(?)",
+        )
+        .run(cutoff);
+      this.db
+        .prepare(
+          "DELETE FROM quotes WHERE rowid IN (SELECT rowid FROM quotes ORDER BY rowid LIMIT max(0,(SELECT count(*) FROM quotes)-4095))",
+        )
+        .run();
+      this.db
+        .prepare("INSERT INTO quotes VALUES (?,?,?)")
+        .run(id, spec, JSON.stringify(data));
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+  readQuote(spec: string, id: string) {
+    const row = this.db
+      .prepare("SELECT data FROM quotes WHERE id=? AND spec=?")
+      .get(id, spec);
+    if (!row) throw new ApiError("QUOTE_EXPIRED", "Request a new quote", 409);
+    return JSON.parse(String(row.data)) as unknown;
+  }
+  invalidateQuote(spec: string, id: string) {
+    this.db.prepare("DELETE FROM quotes WHERE id=? AND spec=?").run(id, spec);
+    throw new ApiError(
+      "SLIPPAGE_EXCEEDED",
+      "Terms changed. Review a new quote",
+      409,
     );
   }
   saveQuote(spec: string, q: PredictionQuote) {
-    this.db
-      .prepare("INSERT INTO quotes VALUES (?,?,?)")
-      .run(q.quoteId, spec, JSON.stringify(q));
+    this.putQuote(spec, q.quoteId, q);
     return q;
   }
   quote(spec: string, id: string, wallet: string) {
@@ -56,7 +124,8 @@ export class PredictionStore {
     resource: string,
     requestId: string,
     params: unknown,
-    build: () => Promise<Preview>,
+    build: () => Promise<unknown>,
+    checkQuote?: () => void,
   ) {
     const request = hash([resource, requestId]),
       binding = hash(params);
@@ -64,7 +133,7 @@ export class PredictionStore {
     if (existing) return existing;
     const pending = this.db
       .prepare(
-        "SELECT id FROM intents WHERE resource=? AND status IN ('submitted','unknown')",
+        "SELECT id FROM intents WHERE resource=? AND signature IS NOT NULL AND status IN ('submitted','unknown')",
       )
       .get(resource);
     if (pending)
@@ -74,19 +143,67 @@ export class PredictionStore {
         409,
       );
     const preview = await build();
+    const payload = JSON.stringify(preview);
+    const subject =
+      this.db
+        .prepare(
+          "SELECT coalesce(json_extract(payload,'$.signer'),json_extract(payload,'$.publicIntent.wallet')) || '/' || coalesce(json_extract(payload,'$.market'),json_extract(payload,'$.publicIntent.marketId')) AS subject FROM (SELECT ? AS payload)",
+        )
+        .get(payload)?.subject ?? null;
     const id = randomUUID();
-    this.db
-      .prepare(
-        "INSERT INTO intents(id,binding,request,resource,payload,status) VALUES(?,?,?,?,?,'awaiting_signature') ON CONFLICT(request) DO NOTHING",
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const winner = this.find(request, binding);
+      if (winner) {
+        this.db.exec("COMMIT");
+        return winner;
+      }
+      checkQuote?.();
+      if (
+        this.db
+          .prepare(
+            "SELECT id FROM intents WHERE (resource=? OR subject=?) AND signature IS NOT NULL AND status IN ('submitted','unknown')",
+          )
+          .get(resource, subject)
       )
-      .run(id, binding, request, resource, JSON.stringify(preview));
-    return this.find(request, binding)!;
+        throw new ApiError(
+          "IDEMPOTENCY_CONFLICT",
+          "Reconcile the previous intent",
+          409,
+        );
+      this.db
+        .prepare(
+          "INSERT OR IGNORE INTO intents(id,binding,request,resource,payload,status,created,updated,subject) VALUES(?,?,?,?,?,'awaiting_signature',?,?,?)",
+        )
+        .run(
+          id,
+          binding,
+          request,
+          resource,
+          payload,
+          this.now(),
+          this.now(),
+          subject,
+        );
+      const result = this.find(request, binding);
+      if (!result)
+        throw new ApiError(
+          "IDEMPOTENCY_CONFLICT",
+          "Quote already bound to an intent",
+          409,
+        );
+      this.db.exec("COMMIT");
+      return result;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
   }
   get(id: string) {
     const row = this.db.prepare("SELECT * FROM intents WHERE id=?").get(id) as
       | RecordRow
       | undefined;
-    if (!row) throw new ApiError("NOT_FOUND", "Unknown prediction intent", 404);
+    if (!row) throw new ApiError("NOT_FOUND", "Unknown intent", 404);
     return row;
   }
   reserve(id: string, sig: string) {
@@ -99,17 +216,72 @@ export class PredictionStore {
       );
     const result = this.db
       .prepare(
-        "UPDATE intents SET signature=?,status='unknown' WHERE id=? AND status='awaiting_signature' AND signature IS NULL",
+        "UPDATE OR IGNORE intents SET signature=?,status='unknown',updated=?,lease=? WHERE id=? AND status='awaiting_signature' AND signature IS NULL AND NOT EXISTS (SELECT 1 FROM intents other WHERE other.subject=intents.subject AND other.signature IS NOT NULL AND other.status IN ('submitted','unknown'))",
       )
-      .run(sig, id);
-    if (result.changes !== 1) throw Error("Concurrent submission");
+      .run(sig, this.now(), this.now() + 60000, id);
+    if (result.changes !== 1)
+      throw new ApiError(
+        "IDEMPOTENCY_CONFLICT",
+        "Another submission is pending",
+        409,
+      );
   }
-  observed(id: string, status: TxStatus, evidence: unknown) {
+  retryLease(id: string, sig: string) {
+    return (
+      this.db
+        .prepare(
+          "UPDATE intents SET lease=? WHERE id=? AND signature=? AND status IN ('submitted','unknown') AND lease<=? AND json_extract(evidence,'$.retry')=1 AND json_extract(evidence,'$.chainConfirmation') IS NULL",
+        )
+        .run(this.now() + 60000, id, sig, this.now()).changes === 1
+    );
+  }
+  finishAttempt(id: string) {
+    this.db
+      .prepare("UPDATE intents SET lease=MIN(lease,?) WHERE id=?")
+      .run(this.now() + 1000, id);
+  }
+  bySignature(sig: string) {
+    const row = this.db
+      .prepare("SELECT id FROM intents WHERE signature=?")
+      .get(sig);
+    if (!row) throw new ApiError("NOT_FOUND", "Unknown transaction", 404);
+    return this.get(String(row.id));
+  }
+  expireUnsigned(id: string, proof: unknown) {
     this.db
       .prepare(
-        "UPDATE intents SET status=?,evidence=? WHERE id=? AND status IN ('submitted','unknown')",
+        "UPDATE intents SET status=?,evidence=?,updated=? WHERE id=? AND signature IS NULL AND status IN ('awaiting_signature','unknown')",
       )
-      .run(status, JSON.stringify(evidence), id);
+      .run(
+        proof ? "expired" : "unknown",
+        JSON.stringify({
+          proof,
+          reconciliation: proof ? "verified" : "unavailable",
+        }),
+        this.now(),
+        id,
+      );
+  }
+  observed(id: string, status: TxStatus, evidence: Record<string, unknown>) {
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = this.get(id),
+        prior = JSON.parse(row.evidence ?? "{}");
+      const rank = (s: unknown) =>
+        ["processed", "confirmed", "finalized"].indexOf(String(s));
+      // Ignore late, weaker polls. Terminal writes use a compare-and-set as well.
+      if (rank(evidence.chainConfirmation) >= rank(prior.chainConfirmation)) {
+        this.db
+          .prepare(
+            "UPDATE intents SET status=?,evidence=?,updated=? WHERE id=? AND status IN ('submitted','unknown')",
+          )
+          .run(status, JSON.stringify(evidence), this.now(), id);
+      }
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
   }
   verifiedResolution(market: string) {
     return this.db

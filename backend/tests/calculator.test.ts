@@ -90,3 +90,20 @@ it("subtracts additional fees exactly once", () => {
     }).predictionNetIfLose,
   ).toBeNull();
 });
+
+it("treats funding received as a credit and counts an additional prediction fee once", () => {
+  const result = hedge({
+    ...scenario,
+    feesUsd: usd("2000000"),
+    fundingUsd: usd("-1000000"),
+    prediction: {
+      spendUsd: usd("10000000"),
+      grossPayoutIfWinUsd: usd("12000000"),
+      additionalFeeUsd: usd("100000"),
+    },
+  });
+  expect(result.netEstimatedPnl).toEqual(usd("89000000"));
+  expect(result.remainingAfterCosts).toEqual(usd("151000000"));
+  expect(result.predictionNetIfWin).toEqual(usd("1900000"));
+  expect(result.predictionNetIfLose).toEqual(usd("-10100000"));
+});

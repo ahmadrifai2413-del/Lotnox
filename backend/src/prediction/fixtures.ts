@@ -4,7 +4,7 @@ import {
   PredictionMarketSchema,
   PredictionQuoteSchema,
 } from "../api/contracts";
-function fixtureKey(label: string) {
+export function fixtureKey(label: string) {
   return new PublicKey(
     createHash("sha256")
       .update("lotnox-b1-test-" + label)

@@ -1,6 +1,10 @@
 import { z } from "zod";
 import jsonBigInt from "json-bigint";
 import { address } from "../api/contracts";
+import {
+  signature as signatureSchema,
+  type RelayRequest,
+} from "../api/requests";
 import { ApiError, blocked, invalid } from "../api/errors";
 import type { Config } from "../config/env";
 export const GENESIS = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
@@ -19,6 +23,9 @@ const methods = [
   "simulateTransaction",
   "getTransaction",
   "sendTransaction",
+  "getSignaturesForAddress",
+  "getFirstAvailableBlock",
+  "isBlockhashValid",
 ] as const;
 type Method = (typeof methods)[number];
 export type Transport = (
@@ -33,6 +40,11 @@ export type Provider = {
 };
 const commitment = { commitment: "finalized" };
 const safe = z.int().nonnegative();
+const chainError = z.union([
+  z.null(),
+  z.string(),
+  z.record(z.string(), z.unknown()),
+]);
 const tokenBalance = z.object({
   accountIndex: safe,
   mint: address,
@@ -57,8 +69,28 @@ export const httpTransport: Transport = async (url, method, params, signal) => {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     signal,
   });
-  if (!res.ok) throw rpcError();
-  const body = parse(await res.text());
+  if (!res.ok || !res.body) {
+    await res.body?.cancel();
+    throw rpcError();
+  }
+  const reader = res.body.getReader(),
+    chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > 2 * 1024 * 1024) {
+        await reader.cancel();
+        throw rpcError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = parse(Buffer.concat(chunks, size).toString("utf8"));
   if (
     body.jsonrpc !== "2.0" ||
     body.id !== 1 ||
@@ -155,6 +187,28 @@ export class Rpc {
   async chainTime() {
     return this.read("getBlockTime", [await this.slot()], safe);
   }
+  async relay(request: RelayRequest) {
+    switch (request.method) {
+      case "getGenesisHash":
+        return this.read(request.method, [], z.literal(GENESIS));
+      case "getHealth":
+        return this.read(request.method, [], z.literal("ok"));
+      case "getSlot":
+        return this.slot();
+      case "getBlockHeight":
+        return this.height();
+      case "getLatestBlockhash":
+        return this.blockhash();
+      case "getBalance":
+        return this.read(
+          request.method,
+          [request.params[0], commitment],
+          context(safe),
+        );
+      case "getSignatureStatuses":
+        return this.statuses(request.params[0][0]);
+    }
+  }
   async feeForMessage(message: string) {
     const result = await this.read(
       "getFeeForMessage",
@@ -179,7 +233,7 @@ export class Rpc {
       ],
       context(
         z.object({
-          err: z.unknown(),
+          err: chainError,
           innerInstructions: z
             .array(
               z.object({ index: safe, instructions: z.array(z.unknown()) }),
@@ -205,7 +259,7 @@ export class Rpc {
           slot: safe,
           transaction: z.tuple([z.string(), z.literal("base64")]),
           meta: z.object({
-            err: z.unknown(),
+            err: chainError,
             fee: safe,
             preTokenBalances: z.array(tokenBalance),
             postTokenBalances: z.array(tokenBalance),
@@ -214,11 +268,20 @@ export class Rpc {
         .nullable(),
     );
   }
-  async sendApprovedBytes(bytes: string) {
+  async primaryReady() {
     const primary = this.upstreams.find((p) => p.name === "OrbitFlare");
-    if (!primary)
-      throw blocked("Configure OrbitFlare for approved CLI submission");
-    await this.verify(primary);
+    if (!primary) throw blocked("Configure OrbitFlare for Devnet submission");
+    try {
+      await this.verify(primary);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw rpcError();
+    }
+    return primary;
+  }
+  async sendApprovedBytes(bytes: string, beforeSend?: () => void) {
+    const primary = await this.primaryReady();
+    beforeSend?.();
     try {
       return z.string().parse(
         await this.call(primary, "sendTransaction", [
@@ -296,7 +359,7 @@ export class Rpc {
           z
             .object({
               slot: safe,
-              err: z.unknown(),
+              err: chainError,
               confirmationStatus: z
                 .enum(["processed", "confirmed", "finalized"])
                 .nullable(),
@@ -324,5 +387,76 @@ export class Rpc {
         }
       }),
     );
+  }
+  async absentSince(
+    sig: string | null,
+    wallet: string,
+    firstSlot: number,
+    lastHeight: number,
+    blockhash: string,
+  ) {
+    if (
+      !["OrbitFlare", "Helius"].every((name) =>
+        this.upstreams.some((p) => p.name === name),
+      )
+    )
+      return false;
+    const proofs = await Promise.all(
+      this.upstreams.map(async (p) => {
+        try {
+          const slot = await this.verify(p);
+          const height = safe.parse(
+            await this.call(p, "getBlockHeight", [commitment]),
+          );
+          const firstAvailable = safe.parse(
+            await this.call(p, "getFirstAvailableBlock"),
+          );
+          if (height <= lastHeight || firstAvailable > firstSlot) return null;
+          const validity = context(z.boolean()).parse(
+            await this.call(p, "isBlockhashValid", [
+              blockhash,
+              { ...commitment, minContextSlot: slot },
+            ]),
+          );
+          if (validity.value || validity.context.slot < slot) return null;
+          const history = z
+            .array(z.object({ signature: signatureSchema, slot: safe }))
+            .max(256)
+            .parse(
+              await this.call(p, "getSignaturesForAddress", [
+                wallet,
+                { ...commitment, minContextSlot: slot, limit: 256 },
+              ]),
+            );
+          const proof = {
+            provider: p.name,
+            height,
+            slot,
+            firstAvailable,
+            firstSlot,
+            lastHeight,
+            blockhashValid: validity.value,
+            entries: history.length,
+            oldestSlot: history.at(-1)?.slot ?? null,
+          };
+          if (sig === null)
+            return history.every((r) => r.slot < firstSlot) ? proof : null;
+          const status = await new Rpc(
+            [p],
+            this.transport,
+            this.timeoutMs,
+          ).statuses(sig);
+          return status.context.slot >= slot &&
+            status.value[0] === null &&
+            history.every((r) => r.signature !== sig) &&
+            (history.length < 256 || history.at(-1)!.slot < firstSlot)
+            ? proof
+            : null;
+        } catch {
+          return false;
+        }
+      }),
+    );
+    return proofs.every(Boolean) ? proofs : null;
   }
 }

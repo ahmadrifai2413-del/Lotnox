@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { ModeSchema } from "../api/contracts";
 function endpoint(host: string) {
@@ -33,8 +34,22 @@ const schema = z.object({
       (v) => new URL(v).origin === v && /^https?:/.test(v),
       "Invalid frontend origin",
     ),
+  PREDICTION_RUN_DIR: z
+    .string()
+    .min(1)
+    .max(4096)
+    .refine((v) => !v.includes("\0"), "Invalid run directory")
+    .default(".lotnox/prediction"),
   ORBITFLARE_URL: endpoint("devnet.rpc.orbitflare.com"),
   HELIUS_URL: endpoint("devnet.helius-rpc.com"),
+  PERP_ADAPTER_ENTRY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined)
+    .refine(
+      (v) => !v || (isAbsolute(v) && !v.includes("\0")),
+      "Expected an absolute adapter entry path",
+    ),
 });
 export function config(env: NodeJS.ProcessEnv = process.env) {
   const result = schema.safeParse(env);

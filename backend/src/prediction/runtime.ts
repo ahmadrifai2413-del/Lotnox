@@ -8,13 +8,14 @@ import type { Rpc } from "../rpc/client";
 import { blocked, invalid } from "../api/errors";
 import type { RecordRow } from "../transaction/prediction-store";
 import type { Preview } from "./lifecycle";
-export const runtimeDir = () =>
-  resolve(process.env.PREDICTION_RUN_DIR || ".lotnox/prediction");
-export const specFile = () => join(runtimeDir(), "spec.json");
-export function readSpec(): Spec {
-  if (!existsSync(specFile()))
+export const runtimeDir = (
+  dir = process.env.PREDICTION_RUN_DIR || ".lotnox/prediction",
+) => resolve(dir);
+export const specFile = (dir = runtimeDir()) => join(dir, "spec.json");
+export function readSpec(dir = runtimeDir()): Spec {
+  if (!existsSync(specFile(dir)))
     throw blocked("Freeze the H100 market specification first");
-  return specSchema.parse(JSON.parse(readFileSync(specFile(), "utf8")));
+  return specSchema.parse(JSON.parse(readFileSync(specFile(dir), "utf8")));
 }
 export function openStore() {
   mkdirSync(runtimeDir(), { recursive: true });

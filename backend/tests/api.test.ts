@@ -83,7 +83,7 @@ it("rejects invalid input and unrestricted relay calls", async () => {
         payload: { method: "sendTransaction" },
       })
     ).statusCode,
-  ).toBe(404);
+  ).toBe(400);
 });
 it("publishes the implemented HTTP contract", async () => {
   const app = createApp({ config: config({}) });

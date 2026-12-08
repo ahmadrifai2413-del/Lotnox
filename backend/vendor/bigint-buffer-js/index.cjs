@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 Object.defineProperty(exports, "__esModule", { value: true });
 let converter;
@@ -8,16 +8,16 @@ let converter;
  * @returns A BigInt with the little-endian representation of buf.
  */
 function toBigIntLE(buf) {
-    {
-        const reversed = Buffer.from(buf);
-        reversed.reverse();
-        const hex = reversed.toString('hex');
-        if (hex.length === 0) {
-            return BigInt(0);
-        }
-        return BigInt(`0x${hex}`);
+  {
+    const reversed = Buffer.from(buf);
+    reversed.reverse();
+    const hex = reversed.toString("hex");
+    if (hex.length === 0) {
+      return BigInt(0);
     }
-    return converter.toBigInt(buf, false);
+    return BigInt(`0x${hex}`);
+  }
+  return converter.toBigInt(buf, false);
 }
 exports.toBigIntLE = toBigIntLE;
 /**
@@ -26,14 +26,14 @@ exports.toBigIntLE = toBigIntLE;
  * @returns A BigInt with the big-endian representation of buf.
  */
 function toBigIntBE(buf) {
-    {
-        const hex = buf.toString('hex');
-        if (hex.length === 0) {
-            return BigInt(0);
-        }
-        return BigInt(`0x${hex}`);
+  {
+    const hex = buf.toString("hex");
+    if (hex.length === 0) {
+      return BigInt(0);
     }
-    return converter.toBigInt(buf, true);
+    return BigInt(`0x${hex}`);
+  }
+  return converter.toBigInt(buf, true);
 }
 exports.toBigIntBE = toBigIntBE;
 /**
@@ -43,14 +43,17 @@ exports.toBigIntBE = toBigIntBE;
  * @returns A little-endian buffer representation of num.
  */
 function toBufferLE(num, width) {
-    {
-        const hex = num.toString(16);
-        const buffer = Buffer.from(hex.padStart(width * 2, '0').slice(0, width * 2), 'hex');
-        buffer.reverse();
-        return buffer;
-    }
-    // Allocation is done here, since it is slower using napi in C
-    return converter.fromBigInt(num, Buffer.allocUnsafe(width), false);
+  {
+    const hex = num.toString(16);
+    const buffer = Buffer.from(
+      hex.padStart(width * 2, "0").slice(0, width * 2),
+      "hex",
+    );
+    buffer.reverse();
+    return buffer;
+  }
+  // Allocation is done here, since it is slower using napi in C
+  return converter.fromBigInt(num, Buffer.allocUnsafe(width), false);
 }
 exports.toBufferLE = toBufferLE;
 /**
@@ -60,10 +63,10 @@ exports.toBufferLE = toBufferLE;
  * @returns A big-endian buffer representation of num.
  */
 function toBufferBE(num, width) {
-    {
-        const hex = num.toString(16);
-        return Buffer.from(hex.padStart(width * 2, '0').slice(0, width * 2), 'hex');
-    }
-    return converter.fromBigInt(num, Buffer.allocUnsafe(width), true);
+  {
+    const hex = num.toString(16);
+    return Buffer.from(hex.padStart(width * 2, "0").slice(0, width * 2), "hex");
+  }
+  return converter.fromBigInt(num, Buffer.allocUnsafe(width), true);
 }
 exports.toBufferBE = toBufferBE;

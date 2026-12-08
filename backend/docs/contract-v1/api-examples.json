@@ -1,0 +1,543 @@
+{
+  "liveness": {
+    "method": "GET",
+    "path": "/health",
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "status": "ok"
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-1"
+        }
+      }
+    }
+  },
+  "readiness": {
+    "method": "GET",
+    "path": "/ready",
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "perp": {
+            "availability": "ready",
+            "reason": null,
+            "long": true,
+            "short": false,
+            "safeClose": true,
+            "deposit": false,
+            "withdraw": false
+          },
+          "prediction": {
+            "availability": "ready",
+            "reason": null,
+            "buy": true,
+            "claim": false
+          },
+          "calculator": {
+            "availability": "ready"
+          },
+          "rpc": "blocked",
+          "customRegistry": "blocked"
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-2"
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "method": "GET",
+    "path": "/v1/capabilities",
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "perp": {
+            "availability": "ready",
+            "reason": null,
+            "long": true,
+            "short": false,
+            "safeClose": true,
+            "deposit": false,
+            "withdraw": false
+          },
+          "prediction": {
+            "availability": "ready",
+            "reason": null,
+            "buy": true,
+            "claim": false
+          },
+          "calculator": {
+            "availability": "ready"
+          },
+          "rpc": "blocked",
+          "customRegistry": "blocked"
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-3"
+        }
+      }
+    }
+  },
+  "perpMarket": {
+    "method": "GET",
+    "path": "/v1/perp/market",
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "marketId": "h100-perp",
+          "network": "devnet",
+          "programId": null,
+          "marketAddress": null,
+          "collateralMint": null,
+          "collateralDecimals": null,
+          "priceUnit": "USD/GPU_HOUR",
+          "quantityUnit": "GPU_HOUR",
+          "priceTick": null,
+          "sizeStep": null,
+          "contractMultiplier": null,
+          "marginModel": null,
+          "capabilities": {
+            "long": true,
+            "short": false,
+            "safeClose": true,
+            "deposit": false,
+            "withdraw": false
+          },
+          "availability": "ready",
+          "reason": null,
+          "source": "mock"
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-4"
+        }
+      }
+    }
+  },
+  "predictionMarkets": {
+    "method": "GET",
+    "path": "/v1/prediction/markets",
+    "response": {
+      "status": 200,
+      "json": {
+        "data": [
+          {
+            "marketId": "h100-yes-no",
+            "address": null,
+            "programId": null,
+            "question": "Is the mean mock H100 SXM index above $3.80 per GPU hour?",
+            "threshold": {
+              "atoms": "3800000",
+              "scale": 6,
+              "unit": "USD/GPU_HOUR"
+            },
+            "observationStart": "2026-12-08T00:00:00Z",
+            "observationEnd": "2026-12-08T00:05:00Z",
+            "endTs": "2026-12-08T00:05:00Z",
+            "datasetId": "lotnox-b1-mock",
+            "dataKind": "mock",
+            "testLiquidity": true,
+            "state": "open",
+            "outcome": null,
+            "resolver": null,
+            "collateralMint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+            "collateralDecimals": 6,
+            "resolution": null,
+            "rules": "Strictly greater wins YES. Equality wins NO. Missing samples leave the result pending.",
+            "source": "mock"
+          }
+        ],
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-5"
+        }
+      }
+    }
+  },
+  "hedge": {
+    "method": "POST",
+    "path": "/v1/calculator/hedge",
+    "body": {
+      "gpuHours": {
+        "atoms": "300",
+        "scale": 0,
+        "unit": "GPU_HOUR"
+      },
+      "providerInitial": {
+        "atoms": "3500000",
+        "scale": 6,
+        "unit": "USD/GPU_HOUR"
+      },
+      "providerScenario": {
+        "atoms": "4300000",
+        "scale": 6,
+        "unit": "USD/GPU_HOUR"
+      },
+      "indexInitial": {
+        "atoms": "3500000",
+        "scale": 6,
+        "unit": "USD/GPU_HOUR"
+      },
+      "indexScenario": {
+        "atoms": "3800000",
+        "scale": 6,
+        "unit": "USD/GPU_HOUR"
+      },
+      "direction": "long",
+      "exposureHours": {
+        "atoms": "300",
+        "scale": 0,
+        "unit": "GPU_HOUR"
+      },
+      "feesUsd": null,
+      "fundingUsd": null,
+      "prediction": null
+    },
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "initialBill": {
+            "atoms": "1050000000",
+            "scale": 6,
+            "unit": "USD"
+          },
+          "scenarioBill": {
+            "atoms": "1290000000",
+            "scale": 6,
+            "unit": "USD"
+          },
+          "additionalBill": {
+            "atoms": "240000000",
+            "scale": 6,
+            "unit": "USD"
+          },
+          "grossEstimatedPnl": {
+            "atoms": "90000000",
+            "scale": 6,
+            "unit": "USD"
+          },
+          "netEstimatedPnl": null,
+          "remainingBeforeCosts": {
+            "atoms": "150000000",
+            "scale": 6,
+            "unit": "USD"
+          },
+          "remainingAfterCosts": null,
+          "predictionNetIfWin": null,
+          "predictionNetIfLose": null,
+          "label": "Simulasi tagihan",
+          "warnings": [
+            "Net estimate unavailable with missing exposure or costs"
+          ]
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-6"
+        }
+      }
+    }
+  },
+  "perpQuote": {
+    "method": "POST",
+    "path": "/v1/perp/quote",
+    "body": {
+      "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+      "marketId": "h100-perp",
+      "side": "long",
+      "size": {
+        "atoms": "300",
+        "scale": 0,
+        "unit": "GPU_HOUR"
+      },
+      "limitPrice": {
+        "atoms": "3500000",
+        "scale": 6,
+        "unit": "USD/GPU_HOUR"
+      }
+    },
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "marketId": "h100-perp",
+          "side": "long",
+          "requestedSize": {
+            "atoms": "300",
+            "scale": 0,
+            "unit": "GPU_HOUR"
+          },
+          "estimatedFillSize": null,
+          "estimatedPrice": {
+            "atoms": "3500000",
+            "scale": 6,
+            "unit": "USD/GPU_HOUR"
+          },
+          "limitPrice": {
+            "atoms": "3500000",
+            "scale": 6,
+            "unit": "USD/GPU_HOUR"
+          },
+          "fee": null,
+          "margin": null,
+          "expiresAt": "2026-12-08T00:01:00Z",
+          "source": "mock",
+          "observedSlot": null,
+          "liquidationPrice": null,
+          "warnings": [
+            "Simulated quote"
+          ],
+          "quoteId": "fixture-7",
+          "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq"
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-8"
+        }
+      }
+    }
+  },
+  "perpOpen": {
+    "method": "POST",
+    "path": "/v1/perp/open",
+    "body": {
+      "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+      "quoteId": "fixture-7",
+      "clientRequestId": "open-fixture"
+    },
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "intentId": "fixture-9",
+          "clientRequestId": "open-fixture",
+          "action": "perp_open",
+          "marketId": "h100-perp",
+          "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+          "expiresAt": "2026-12-08T00:01:00Z",
+          "summary": "Open long 300 atoms at the reviewed limit",
+          "payload": {
+            "kind": "mock",
+            "scenarioId": "perp_open"
+          }
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-10"
+        }
+      }
+    }
+  },
+  "predictionQuote": {
+    "method": "POST",
+    "path": "/v1/prediction/quote",
+    "body": {
+      "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+      "marketId": "h100-yes-no",
+      "outcome": "YES",
+      "spend": {
+        "atoms": "10000000",
+        "decimals": 6,
+        "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+        "symbol": "mUSDC"
+      },
+      "slippageBps": 100
+    },
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "marketId": "h100-yes-no",
+          "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+          "outcome": "YES",
+          "spend": {
+            "atoms": "10000000",
+            "decimals": 6,
+            "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+            "symbol": "mUSDC"
+          },
+          "slippageBps": 100,
+          "quoteId": "fixture-11",
+          "totalDebit": {
+            "atoms": "10000000",
+            "decimals": 6,
+            "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+            "symbol": "mUSDC"
+          },
+          "fee": {
+            "atoms": "200000",
+            "decimals": 6,
+            "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+            "symbol": "mUSDC"
+          },
+          "feeIncluded": true,
+          "estimatedOut": {
+            "atoms": "12000000",
+            "decimals": 6,
+            "mint": "Aa2NkXBkoTz4h7hrZHvtXSiLzPc2JYddAM7aAYr8GrWk",
+            "symbol": "YES"
+          },
+          "minOut": {
+            "atoms": "11880000",
+            "decimals": 6,
+            "mint": "Aa2NkXBkoTz4h7hrZHvtXSiLzPc2JYddAM7aAYr8GrWk",
+            "symbol": "YES"
+          },
+          "expiresAt": "2026-12-08T00:01:00.000Z",
+          "source": "mock",
+          "warnings": [
+            "Illustrative fixture only"
+          ]
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-12"
+        }
+      }
+    }
+  },
+  "predictionBuy": {
+    "method": "POST",
+    "path": "/v1/prediction/buy",
+    "body": {
+      "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+      "quoteId": "fixture-11",
+      "clientRequestId": "buy-fixture"
+    },
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "intentId": "fixture-13",
+          "clientRequestId": "buy-fixture",
+          "action": "prediction_buy",
+          "marketId": "h100-yes-no",
+          "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+          "expiresAt": "2026-12-08T00:01:00.000Z",
+          "summary": "Illustrative YES buy for 10000000 mUSDC atoms",
+          "payload": {
+            "kind": "mock",
+            "scenarioId": "prediction_buy_YES"
+          }
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-14"
+        }
+      }
+    }
+  },
+  "awaitingSignature": {
+    "method": "GET",
+    "path": "/v1/transaction-intents/fixture-13",
+    "response": {
+      "status": 200,
+      "json": {
+        "data": {
+          "intentId": "fixture-13",
+          "signature": null,
+          "status": "awaiting_signature",
+          "chainConfirmation": null,
+          "reconciliation": "pending",
+          "errorCode": null,
+          "retrySameBytesAllowed": false,
+          "canRequestNewSignature": false,
+          "observedAt": "2026-12-08T00:00:00.000Z",
+          "explorerUrl": null,
+          "result": null
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-15"
+        }
+      }
+    }
+  },
+  "mockSubmit": {
+    "method": "POST",
+    "path": "/v1/transactions/submit",
+    "body": {
+      "intentId": "fixture-13",
+      "signedTransactionBase64": "YQ=="
+    },
+    "response": {
+      "status": 409,
+      "json": {
+        "error": {
+          "code": "UNSUPPORTED",
+          "message": "Mock intents cannot be submitted",
+          "retryable": false
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-16"
+        }
+      }
+    }
+  },
+  "quoteExpired": {
+    "method": "POST",
+    "path": "/v1/perp/open",
+    "body": {
+      "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+      "quoteId": "unavailable-example",
+      "clientRequestId": "expired-fixture"
+    },
+    "response": {
+      "status": 409,
+      "json": {
+        "error": {
+          "code": "QUOTE_EXPIRED",
+          "message": "Request a new quote",
+          "retryable": false
+        },
+        "meta": {
+          "mode": "mock",
+          "network": "devnet",
+          "requestId": "fixture-17"
+        }
+      }
+    }
+  },
+  "rpcDenied": {
+    "method": "POST",
+    "path": "/v1/rpc",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "sendTransaction",
+      "params": []
+    },
+    "response": {
+      "status": 409,
+      "json": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32601,
+          "message": "RPC method unavailable"
+        }
+      }
+    }
+  }
+}
