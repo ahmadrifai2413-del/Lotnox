@@ -1,0 +1,6 @@
+[toolchain]
+anchor_version = "0.32.1"
+
+[provider]
+cluster = "Devnet"
+wallet = "~/.config/compute-market/devnet/deployer.json"

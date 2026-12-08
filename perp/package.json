@@ -1,0 +1,17 @@
+{
+  "name": "@compute-market/perp",
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": { "node": "24.x" },
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "manifests", "evidence", "README.md", "HANDOFF.md", "PROGRESS.md", "IMPLEMENTATION_PLAN.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm build && node --test tests/*.test.mjs",
+    "probe:devnet": "node --env-file-if-exists=.env scripts/probe-devnet.mjs"
+  },
+  "dependencies": { "@solana/web3.js": "1.98.4", "bs58": "6.0.0" },
+  "devDependencies": { "@percolatorct/sdk": "8.0.0", "@types/node": "24.10.1", "typescript": "5.9.3" }
+}
