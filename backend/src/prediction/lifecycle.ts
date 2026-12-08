@@ -214,7 +214,7 @@ export class MarketLifecycle
       source: "venue",
     };
   }
-  async token(wallet: PublicKey, key: PublicKey) {
+  async token(wallet: PublicKey, key: PublicKey, requireUsable = false) {
     const res = await this.chain.getAccount(ata(key, wallet).toBase58());
     if (!res.value) return { atoms: 0n, slot: res.context.slot };
     if (res.value.owner !== m.tokenProgram || res.value.executable)
@@ -226,7 +226,11 @@ export class MarketLifecycle
       info.tokenAmount.decimals !== 6
     )
       throw blocked("Token account metadata mismatch");
-    return { atoms: BigInt(info.tokenAmount.amount), slot: res.context.slot };
+    const atoms =
+      requireUsable && info.state !== "initialized"
+        ? 0n
+        : BigInt(info.tokenAmount.amount);
+    return { atoms, slot: res.context.slot };
   }
   async position(wallet: string): Promise<PredictionPosition> {
     const [market, yes, no] = await Promise.all([
@@ -254,10 +258,10 @@ export class MarketLifecycle
     return market;
   }
   async sufficient(wallet: PublicKey, n: bigint) {
-    if ((await this.token(wallet, mint)).atoms < n)
+    if ((await this.token(wallet, mint, true)).atoms < n)
       throw new ApiError(
         "INSUFFICIENT_COLLATERAL",
-        "Insufficient mUSDC in associated account",
+        "Insufficient usable mUSDC in associated account",
         409,
       );
   }

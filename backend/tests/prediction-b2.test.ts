@@ -416,6 +416,41 @@ describe("pinned SDK integration with injected Devnet responses", () => {
       code: "INSUFFICIENT_COLLATERAL",
     });
   });
+  it("does not count frozen collateral toward a purchase or LP deposit", async () => {
+    const { desk, chain } = engine();
+    const mint = new PublicKey(manifest.collateralMint);
+    const account = (state: string) => ({
+      owner: TOKEN_PROGRAM_ID.toBase58(),
+      executable: false,
+      data: {
+        parsed: {
+          type: "account",
+          info: {
+            owner: trader.toBase58(),
+            mint: mint.toBase58(),
+            state,
+            tokenAmount: { amount: "10000000", decimals: 6 },
+          },
+        },
+      },
+    });
+    const getAccount = vi.spyOn(chain, "getAccount").mockResolvedValue({
+      context: { slot: 10 },
+      value: account("frozen"),
+    });
+    await expect(desk.sufficient(trader, 10000000n)).rejects.toMatchObject({
+      code: "INSUFFICIENT_COLLATERAL",
+    });
+    expect(await desk.token(trader, mint)).toEqual({
+      atoms: 10000000n,
+      slot: 10,
+    });
+    getAccount.mockResolvedValue({
+      context: { slot: 11 },
+      value: account("initialized"),
+    });
+    await expect(desk.sufficient(trader, 10000000n)).resolves.toBeUndefined();
+  });
   it("builds unsigned claim only for a holder of the winning side", async () => {
     const { desk } = engine();
     const pos = {
