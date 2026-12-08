@@ -294,12 +294,10 @@ export class PublicIntents {
           observed.every((v) => v.available && v.observation?.value[0] === null)
         ) {
           const height = await this.rpc.height();
-          if (height <= wire.lastValidBlockHeight)
-            this.store.observed(row.id, "unknown", {
-              ...e,
-              retry: Date.parse(p.expiresAt) > this.now(),
-            });
-          else {
+          if (height <= wire.lastValidBlockHeight) {
+            if (Date.parse(p.expiresAt) > this.now())
+              this.store.allowRetry(current);
+          } else {
             const proof = await this.nonExecution(data, sig, height);
             if (proof)
               this.store.observed(row.id, "expired", {

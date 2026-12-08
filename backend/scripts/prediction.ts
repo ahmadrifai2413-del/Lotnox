@@ -270,12 +270,6 @@ async function main() {
     if (retry) {
       if (!row.signature || row.status !== "unknown")
         throw Error("No uncertain submission to retry");
-      const check = await rpc.observeAfterTimeout(row.signature);
-      if (
-        !check.length ||
-        check.some((o) => !o.available || o.observation?.value[0] !== null)
-      )
-        throw Error("Reconcile existing signature before retry");
     } else if (row.status !== "awaiting_signature")
       throw Error("Intent already submitted; reconcile original signature");
     if (
@@ -307,6 +301,18 @@ async function main() {
     if (retry) {
       if (row.signature !== sig)
         throw Error("Retry must reproduce the same signature");
+      const snapshot = store.get(row.id);
+      const check = await rpc.observeAfterTimeout(sig);
+      if (
+        check.length !== 2 ||
+        check.some((o) => !o.available || o.observation?.value[0] !== null)
+      )
+        throw Error(
+          "Reconcile existing signature before retry with both sponsors",
+        );
+      store.allowRetry(snapshot);
+      if (!store.retryLease(row.id, sig))
+        throw Error("Stored observation or another attempt prevents retry");
     } else store.reserve(row.id, sig);
     try {
       const returned = await rpc.sendApprovedBytes(
@@ -317,6 +323,8 @@ async function main() {
     } catch {
       report(store.get(row.id), p);
       return;
+    } finally {
+      store.finishAttempt(row.id);
     }
     for (let i = 0; i < 12; i++) {
       await new Promise((r) => setTimeout(r, 2000));

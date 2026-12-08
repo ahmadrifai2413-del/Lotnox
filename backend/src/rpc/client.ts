@@ -166,15 +166,20 @@ export class Rpc {
     method: Method,
     params: unknown[],
     schema: z.ZodType<T>,
+    tryNextOnNull = false,
   ): Promise<T> {
     if (!this.upstreams.length)
       throw blocked("Configure a Devnet RPC provider");
     let failure: ApiError = rpcError();
+    let empty: { value: T } | undefined;
     for (const p of this.upstreams) {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           await this.verify(p);
-          return schema.parse(await this.call(p, method, params));
+          const value = schema.parse(await this.call(p, method, params));
+          if (!tryNextOnNull || value !== null) return value;
+          empty = { value };
+          break;
         } catch (e) {
           failure = e instanceof ApiError ? e : rpcError();
           if (!failure.retryable) break;
@@ -182,6 +187,7 @@ export class Rpc {
         }
       }
     }
+    if (empty) return empty.value;
     throw failure;
   }
   async chainTime() {
@@ -261,11 +267,12 @@ export class Rpc {
           meta: z.object({
             err: chainError,
             fee: safe,
-            preTokenBalances: z.array(tokenBalance),
-            postTokenBalances: z.array(tokenBalance),
+            preTokenBalances: z.array(tokenBalance).optional(),
+            postTokenBalances: z.array(tokenBalance).optional(),
           }),
         })
         .nullable(),
+      true,
     );
   }
   async primaryReady() {

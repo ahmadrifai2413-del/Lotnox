@@ -80,7 +80,15 @@ export function createApp(deps: Dependencies = {}) {
   let lifecycle = deps.prediction;
   const engine = () => {
     if (mock) throw blocked("Devnet prediction disabled in mock mode");
-    return (lifecycle ??= new MarketLifecycle(rpc, readSpec(dir)));
+    if (lifecycle) return lifecycle;
+    try {
+      return (lifecycle = new MarketLifecycle(rpc, readSpec(dir)));
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw blocked(
+        "Frozen H100 prediction specification is invalid or unreadable",
+      );
+    }
   };
   const intents = new PublicIntents(
     journal,

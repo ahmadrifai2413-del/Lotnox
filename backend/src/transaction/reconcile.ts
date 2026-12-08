@@ -51,6 +51,16 @@ export async function reconcile(
   if (!checked) return store.get(id);
   const { tx, meta: confirmed } = checked;
   const userOperation = p.operation === "buy" || p.operation === "claim";
+  if (
+    (userOperation || p.operation === "fund") &&
+    (!confirmed.meta.preTokenBalances || !confirmed.meta.postTokenBalances)
+  ) {
+    store.observed(id, "unknown", {
+      chainConfirmation: "finalized",
+      reconciliation: "unavailable",
+    });
+    return store.get(id);
+  }
   const keys = tx.compileMessage().accountKeys;
   const balances = (rows: Balance[]) =>
     userOperation
@@ -75,8 +85,8 @@ export async function reconcile(
         })
       : rows;
   const changes = deltas(
-    balances(confirmed.meta.preTokenBalances),
-    balances(confirmed.meta.postTokenBalances),
+    balances(confirmed.meta.preTokenBalances ?? []),
+    balances(confirmed.meta.postTokenBalances ?? []),
     p.signer,
   );
   const observed = await market.pool();

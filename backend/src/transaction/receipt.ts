@@ -42,7 +42,10 @@ export async function receipt(
   const chain = chainConfirmation ?? prior.chainConfirmation ?? null;
   const evidence = {
     chainConfirmation: chain,
-    reconciliation: conflict ? "mismatch" : "pending",
+    reconciliation:
+      conflict || (!final && prior.reconciliation === "mismatch")
+        ? "mismatch"
+        : "pending",
     reports,
   };
   store.observed(

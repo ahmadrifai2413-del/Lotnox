@@ -35,8 +35,6 @@ export class PredictionDesk {
   async inspect() {
     const info = await this.market.inspect();
     if (info.state !== "resolved") return info;
-    const row = this.store.verifiedResolution(info.address!);
-    if (!row || !row.signature) return info;
     const calc = evaluate(
       this.market.spec.required,
       this.market.spec.observations,
@@ -44,6 +42,8 @@ export class PredictionDesk {
     );
     if (calc.outcome !== info.outcome)
       throw blocked("Observed resolution differs from dataset");
+    const row = this.store.verifiedResolution(info.address!);
+    if (!row || !row.signature) return info;
     return {
       ...info,
       resolution: {

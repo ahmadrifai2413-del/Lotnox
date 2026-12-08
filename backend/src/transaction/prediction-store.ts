@@ -22,11 +22,11 @@ export class PredictionStore {
     readonly now: () => number = Date.now,
   ) {
     this.db = new DatabaseSync(path);
-    this.db.exec(
-      `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS quotes (id TEXT PRIMARY KEY, spec TEXT NOT NULL, data TEXT NOT NULL);CREATE TABLE IF NOT EXISTS intents (id TEXT PRIMARY KEY, binding TEXT NOT NULL, request TEXT NOT NULL UNIQUE, resource TEXT NOT NULL, payload TEXT NOT NULL, signature TEXT UNIQUE, status TEXT NOT NULL, evidence TEXT);`,
-    );
-    this.db.exec("BEGIN IMMEDIATE");
     try {
+      this.db.exec(
+        `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS quotes (id TEXT PRIMARY KEY, spec TEXT NOT NULL, data TEXT NOT NULL);CREATE TABLE IF NOT EXISTS intents (id TEXT PRIMARY KEY, binding TEXT NOT NULL, request TEXT NOT NULL UNIQUE, resource TEXT NOT NULL, payload TEXT NOT NULL, signature TEXT UNIQUE, status TEXT NOT NULL, evidence TEXT);`,
+      );
+      this.db.exec("BEGIN IMMEDIATE");
       this.db.exec(
         "CREATE UNIQUE INDEX IF NOT EXISTS pending_signed ON intents(resource) WHERE signature IS NOT NULL AND status IN ('submitted','unknown'); DROP INDEX IF EXISTS pending",
       );
@@ -48,7 +48,11 @@ export class PredictionStore {
         "CREATE INDEX IF NOT EXISTS quote_expiry ON quotes(julianday(json_extract(data,'$.expiresAt'))); CREATE UNIQUE INDEX IF NOT EXISTS reviewed_quote ON intents(json_extract(payload,'$.request.quoteId')) WHERE json_extract(payload,'$.publicIntent') IS NOT NULL AND json_extract(payload,'$.request.quoteId') IS NOT NULL; COMMIT",
       );
     } catch (error) {
-      this.db.exec("ROLLBACK");
+      try {
+        this.db.close();
+      } catch {
+        // Preserve the initialization failure for the caller.
+      }
       throw error;
     }
   }
@@ -230,10 +234,24 @@ export class PredictionStore {
     return (
       this.db
         .prepare(
-          "UPDATE intents SET lease=? WHERE id=? AND signature=? AND status IN ('submitted','unknown') AND lease<=? AND json_extract(evidence,'$.retry')=1 AND json_extract(evidence,'$.chainConfirmation') IS NULL",
+          "UPDATE intents SET lease=?,evidence=json_remove(evidence,'$.retry') WHERE id=? AND signature=? AND status IN ('submitted','unknown') AND lease<=? AND json_extract(evidence,'$.retry')=1 AND json_extract(evidence,'$.chainConfirmation') IS NULL",
         )
         .run(this.now() + 60000, id, sig, this.now()).changes === 1
     );
+  }
+  allowRetry(snapshot: RecordRow) {
+    const evidence = JSON.parse(snapshot.evidence ?? "{}");
+    this.db
+      .prepare(
+        "UPDATE intents SET evidence=?,updated=? WHERE id=? AND signature=? AND status='unknown' AND evidence IS ? AND json_extract(evidence,'$.chainConfirmation') IS NULL AND json_extract(evidence,'$.reconciliation') IS NOT 'mismatch'",
+      )
+      .run(
+        JSON.stringify({ ...evidence, retry: true }),
+        this.now(),
+        snapshot.id,
+        snapshot.signature,
+        snapshot.evidence,
+      );
   }
   finishAttempt(id: string) {
     this.db

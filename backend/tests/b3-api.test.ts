@@ -1,5 +1,5 @@
 import { expect, it, vi, afterEach } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApp, type Dependencies } from "../src/app";
@@ -29,6 +29,27 @@ const buy = {
   spend: fixtureQuote.spend,
 };
 const cleanup: (() => Promise<void> | void)[] = [];
+
+it("isolates an invalid prediction specification from health and the calculator", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "lotnox-audit-spec-"));
+  cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(
+    join(dir, "spec.json"),
+    '{"invalid":"private filesystem fixture"}',
+  );
+  const { app } = start({
+    config: config({ MODE: "devnet", PREDICTION_RUN_DIR: dir }),
+  });
+  const market = await app.inject("/v1/prediction/markets");
+  expect(market.statusCode).toBe(503);
+  expect(market.json().error).toMatchObject({ code: "INTEGRATION_BLOCKED" });
+  expect(market.body).not.toContain("private filesystem fixture");
+  expect((await app.inject("/ready")).json().data).toMatchObject({
+    prediction: { availability: "blocked" },
+    calculator: { availability: "ready" },
+  });
+  expect((await app.inject("/health")).json().data.status).toBe("ok");
+});
 
 it("keeps the registry readable while venue is blocked, and maps adapter errors without leaking details", async () => {
   let unavailable = false;

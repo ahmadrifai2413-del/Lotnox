@@ -44,6 +44,26 @@ it("releases retry eligibility only while the last durable observation permits a
     store.close();
   }
 });
+it("discards retry proof from an older journal snapshot", async () => {
+  const store = new PredictionStore(":memory:", () => 1000);
+  try {
+    const row = await store.prepare(
+      "wallet-market",
+      "retry",
+      {},
+      async () => ({}),
+    );
+    store.reserve(row.id, "test-signature");
+    const original = store.get(row.id);
+    store.observed(row.id, "unknown", { reconciliation: "mismatch" });
+    store.allowRetry(original);
+    expect(store.get(row.id).evidence).toBe('{"reconciliation":"mismatch"}');
+    expect(store.retryLease(row.id, "test-signature")).toBe(false);
+  } finally {
+    store.close();
+  }
+});
+
 const trader = Keypair.generate(),
   resolver = Keypair.generate(),
   wallet = trader.publicKey.toBase58(),
@@ -60,6 +80,7 @@ function setup(path = ":memory:", time = Date.now()) {
     height: 10,
     historyComplete: true,
     visible: false,
+    primaryReceiptMissing: false,
     unavailable: false,
     disagree: false,
     failed: false,
@@ -150,6 +171,7 @@ function setup(path = ":memory:", time = Date.now()) {
           ],
         };
       case "getTransaction": {
+        if (state.primaryReceiptMissing && url === primary) return null;
         const backwards = state.resolved;
         const before = [
           bal(manifest.collateralMint, "10000000", 1),
@@ -168,12 +190,12 @@ function setup(path = ":memory:", time = Date.now()) {
           meta: {
             err: state.failed ? { InstructionError: [0, "failed"] } : null,
             fee: 5000,
-            preTokenBalances: (backwards ? after : before).filter(
-              (b) => b.accountIndex >= 0,
-            ),
-            postTokenBalances: (backwards ? before : after).filter(
-              (b) => b.accountIndex >= 0,
-            ),
+            preTokenBalances: state.failed
+              ? undefined
+              : (backwards ? after : before).filter((b) => b.accountIndex >= 0),
+            postTokenBalances: state.failed
+              ? undefined
+              : (backwards ? before : after).filter((b) => b.accountIndex >= 0),
           },
         };
       }
@@ -449,6 +471,38 @@ it("submits a wallet-signed buy once and confirms only transaction-attributed ef
   });
   expect(h.store.get(p.intentId).payload).not.toContain(bytes);
 });
+it("reconciles from the secondary if the healthy primary has no receipt", async () => {
+  const h = setup();
+  const p = (await h.prepare()).json().data;
+  h.state.visible = true;
+  h.state.primaryReceiptMissing = true;
+  const response = await h.submit(p.intentId, h.sign(p.payload.transaction));
+  expect(response.json().data).toMatchObject({
+    status: "confirmed",
+    reconciliation: "verified",
+  });
+});
+
+it("fails closed on a SQLite reservation write failure and safely accepts the same bytes after recovery", async () => {
+  const h = setup();
+  const p = (await h.prepare()).json().data;
+  const bytes = h.sign(p.payload.transaction);
+  h.store.db.exec(
+    "CREATE TRIGGER test_write_failure BEFORE UPDATE OF signature ON intents BEGIN SELECT RAISE(ABORT, 'private storage failure'); END",
+  );
+  const failed = await h.submit(p.intentId, bytes);
+  expect(failed.statusCode).toBe(500);
+  expect(failed.json().error.message).toBe("Request failed");
+  expect(h.state.calls).toHaveLength(0);
+  expect(h.store.get(p.intentId).signature).toBeNull();
+  h.store.db.exec("DROP TRIGGER test_write_failure");
+  h.state.visible = true;
+  expect((await h.submit(p.intentId, bytes)).json().data.status).toBe(
+    "confirmed",
+  );
+  expect(h.state.calls).toEqual([bytes]);
+});
+
 it("retains contradictory confirmations and unavailable post-state until reconciliation succeeds", async () => {
   const h = setup(),
     p = (await h.prepare()).json().data,
@@ -632,6 +686,23 @@ it("requires a resolved position to prepare claim and reconciles a positive winn
     result: { balanceDelta: { atoms: "12000000" } },
   });
 });
+it("blocks claims when the observed resolution disagrees with the frozen dataset and no operator receipt exists", async () => {
+  const h = setup();
+  h.state.resolved = true;
+  const resolved = await h.engine.inspect();
+  vi.mocked(h.engine.inspect).mockResolvedValue({ ...resolved, outcome: "NO" });
+  const market = await h.app.inject("/v1/prediction/markets");
+  expect(market.statusCode).toBe(503);
+  expect(market.json().error.code).toBe("INTEGRATION_BLOCKED");
+  const claim = await h.post("/v1/prediction/claim", {
+    wallet,
+    marketId: manifest.marketId,
+    clientRequestId: "wrong-resolution",
+  });
+  expect(claim.statusCode).toBe(503);
+  expect(h.state.calls).toHaveLength(0);
+});
+
 it("records finalized failure and enables a newly reviewed signature", async () => {
   const h = setup(),
     p = (await h.prepare()).json().data;
