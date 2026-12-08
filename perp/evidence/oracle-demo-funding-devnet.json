@@ -1,0 +1,113 @@
+{
+  "checkedAt": "2026-12-08T10:45:13.718Z",
+  "network": "devnet",
+  "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "commitment": "finalized",
+  "programId": "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J",
+  "oraclePda": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
+  "authorityObservedSlot": 530796716,
+  "source": "8Amz9AzeDAT2DTp2oAy9Pys3amXpYzW5ZPGnUH57iXiu",
+  "publisher": "HmNoRkVj5zPfA7NrcLfF7Ryo5jdCm6ABmih3FiA2RLFd",
+  "balanceObservedSlot": 530796716,
+  "sourceBeforeLamports": "1647923050",
+  "publisherBeforeLamports": "0",
+  "amountLamports": "500000",
+  "maxApprovedFeeLamports": "10000",
+  "estimatedTransferFeeLamports": "5000",
+  "zeroDataRentExemptLamports": "329600",
+  "estimatedOracleUpdateFeeLamports": "5000",
+  "plannedOracleUpdates": 20,
+  "projectedPublisherAfterPlannedUpdatesLamports": "400000",
+  "sequenceBefore": "1",
+  "nextOracleSequence": "2",
+  "marketStatus": "paused",
+  "referencePrice": {
+    "price": {
+      "atoms": "3500000",
+      "scale": 6,
+      "unit": "USD/GPU_HOUR"
+    },
+    "source": "admin_test",
+    "observedAt": "2026-12-08T08:55:33.000Z",
+    "observedSlot": 530769260,
+    "stale": true,
+    "feedAddress": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
+    "maxAgeSeconds": 60
+  },
+  "venuePriceLinked": false,
+  "state": "finalized",
+  "signature": "2r8crrog2eDL7dDQp5WjEsWxNQqYJbqxfW3yyWjxBzokuo1qREw88MRwmFxiPztVgBR4cDTamLWCSgSae7nJQL7z",
+  "explorer": "https://explorer.solana.com/tx/2r8crrog2eDL7dDQp5WjEsWxNQqYJbqxfW3yyWjxBzokuo1qREw88MRwmFxiPztVgBR4cDTamLWCSgSae7nJQL7z?cluster=devnet",
+  "transferBlockhash": "5eGDXhWnWm5GSGbZEaR83fHYnAjjeJbfAEkpPswStoSC",
+  "lastValidBlockHeight": 517839193,
+  "signedTransferSimulationSlot": 530796717,
+  "verifiedAt": "2026-12-08T10:46:05.059Z",
+  "finalizedSlot": 530796721,
+  "blockTime": 1796726714,
+  "actualFeeLamports": "5000",
+  "transactionBalances": {
+    "deployerBeforeLamports": "1647923050",
+    "deployerAfterLamports": "1647418050",
+    "publisherBeforeLamports": "0",
+    "publisherAfterLamports": "500000"
+  },
+  "finalizedBalances": {
+    "observedSlot": 530796931,
+    "deployerLamports": "1647418050",
+    "publisherLamports": "500000",
+    "matchReceiptPostBalances": true
+  },
+  "postTransferRegistry": {
+    "observedSlot": 530796931,
+    "sequence": "1",
+    "publisher": "HmNoRkVj5zPfA7NrcLfF7Ryo5jdCm6ABmih3FiA2RLFd",
+    "status": "paused",
+    "referencePrice": {
+      "price": {
+        "atoms": "3500000",
+        "scale": 6,
+        "unit": "USD/GPU_HOUR"
+      },
+      "source": "admin_test",
+      "observedAt": "2026-12-08T08:55:33.000Z",
+      "observedSlot": 530769260,
+      "stale": true,
+      "feedAddress": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
+      "maxAgeSeconds": 60
+    },
+    "venuePriceLinked": false
+  },
+  "readOnlyStatus": {
+    "command": "node scripts/registry-devnet.mjs oracle-status",
+    "observedSlot": 530797020,
+    "balanceObservedSlot": 530797020,
+    "publisherBalanceLamports": "500000",
+    "currentSequence": "1",
+    "registryAvailability": "degraded",
+    "marketStatus": "paused",
+    "referencePriceStale": true
+  },
+  "unsignedUpdatePreflight": {
+    "command": "node scripts/registry-devnet.mjs oracle-update 3.80",
+    "state": "simulated",
+    "network": "devnet",
+    "observedSlot": 530797019,
+    "publisher": "HmNoRkVj5zPfA7NrcLfF7Ryo5jdCm6ABmih3FiA2RLFd",
+    "price": {
+      "atoms": "3800000",
+      "scale": 6,
+      "unit": "USD/GPU_HOUR"
+    },
+    "source": "admin_test",
+    "sequence": "2",
+    "estimatedFeeLamports": "5000",
+    "publisherBalanceLamports": "500000",
+    "simulationSlot": 530797019,
+    "signed": false,
+    "broadcast": false
+  },
+  "demoExecution": {
+    "approvalRequired": true,
+    "commandForVerifiedNextSequence": "node scripts/registry-devnet.mjs oracle-update 3.80 --execute-approved 2"
+  }
+}

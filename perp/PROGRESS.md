@@ -1,5 +1,10 @@
 # Developer A progress
 
+## Demo publisher funding
+
+- On 8 December 2026 WIB, the separately approved 500,000-lamport Devnet transfer from the deployer to the finalized oracle publisher landed at slot `530796721`. The charged fee was 5,000 lamports. Finalized wallet balances matched the receipt at slot `530796931`, with 1,647,418,050 lamports for the deployer and 500,000 lamports for the publisher. [Funding receipt and preflight evidence](evidence/oracle-demo-funding-devnet.json) · [Devnet transaction](https://explorer.solana.com/tx/2r8crrog2eDL7dDQp5WjEsWxNQqYJbqxfW3yyWjxBzokuo1qREw88MRwmFxiPztVgBR4cDTamLWCSgSae7nJQL7z?cluster=devnet)
+- The unsigned `3.80 USD/GPU_HOUR` update at sequence `2` simulated successfully at slot `530797019` with a 5,000-lamport fee estimate. The on-chain sequence remains `1`, the market is paused, and the existing `admin_test` price is stale. After 20 updates at the estimated fee, the projected publisher balance is 400,000 lamports versus the observed 329,600-lamport rent-exempt minimum. A demo publication requires separate explicit approval and a fresh sequence and fee check.
+
 ## Phase A3
 
 - Fetched `origin` and verified the clean A2 baseline `f7f7466dc1fb823898755123e6eb18988043ab31` on `dev/perp`. `origin/main` pointed to `78a5e83ead64a32cdae7a2b8ee36ff3e687bcfef`. Developer B's `origin/dev/backend` pointed to `db5656951fd195da24671563ddd19788eb244b93` on an independent branch.
