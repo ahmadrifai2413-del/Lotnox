@@ -1,0 +1,106 @@
+.ram-page { min-height: 100svh; }
+.ram-header { display: flex; align-items: center; justify-content: space-between; min-height: 78px; padding-inline: 14px; border-bottom: 1px solid var(--line); }
+.ram-back svg { transform: rotate(180deg); }
+.ram-main { padding: 35px 14px 25px; }
+.ram-intro { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 13px 27px; margin-bottom: 24px; }
+.ram-intro h1 { font-size: clamp(38px, 5.7vw, 84px); font-weight: 590; line-height: 1; letter-spacing: -.071em; }
+.ram-intro h1 span { color: var(--green); }
+.ram-intro p { max-width: 282px; padding-bottom: 3px; color: var(--muted); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+
+.ram-workbench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(239px, .35fr); gap: 12px; }
+.ram-figure, .ram-inspector { min-width: 0; border: 1px solid #d7ded1; border-radius: 8px; }
+.ram-figure { display: grid; grid-template-rows: auto 1fr auto; overflow: clip; background: #f5f7ef; }
+.ram-figure-top, .ram-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline: 15px; }
+.ram-figure-top { min-height: 58px; padding-block: 6px; border-bottom: 1px solid #dce2d7; }
+.ram-figure-title { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; font-size: 13px; font-weight: 620; letter-spacing: -.025em; }
+.ram-figure-title .mono { color: #586650; white-space: nowrap; }
+.ram-toggle { min-height: 43px; gap: 7px; padding-inline: 10px; }
+.ram-toggle svg { width: 14px; height: 14px; }
+.ram-surface { position: relative; display: grid; align-content: center; overflow: hidden; min-height: 403px; padding-inline: 8px; background-color: #f1f4e9; background-image: linear-gradient(90deg, #cfd8c362 1px, transparent 1px), linear-gradient(#cfd8c362 1px, transparent 1px), linear-gradient(90deg, #dce2d66b 1px, transparent 1px), linear-gradient(#dce2d66b 1px, transparent 1px); background-size: 80px 80px, 80px 80px, 20px 20px, 20px 20px; background-position: center; }
+.ram-surface::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, #fcfcf6a8 0, transparent 80%); pointer-events: none; }
+.ram-art { position: relative; width: 100%; margin-inline: auto; max-width: 1100px; isolation: isolate; --anatomy-hi: #e8edda; }
+.ram-caption { min-height: 43px; padding-block: 8px; border-top: 1px solid #dce2d7; color: #576454; line-height: 1.4; }
+.ram-view-status { display: flex; align-items: center; gap: 6px; color: #354534; }
+.ram-view-status::before { content: ''; width: 6px; height: 6px; background: #c4dc80; border: 1px solid #6a804c; }
+
+.ram-art [data-ram-part] { cursor: pointer; }
+.ram-board-shadow { fill: #3e5341; opacity: .25; filter: blur(12px); transform: translateY(6px); pointer-events: none; }
+.ram-layer { transform: translateY(var(--packed)); transition: transform 680ms cubic-bezier(.2,.75,.16,1); }
+.ram-thermal-layer { transition-duration: 565ms; }
+.ram-workbench[data-view='exploded'] .ram-layer { transform: translateY(var(--apart)); }
+.ram-art .iso-solid { --anatomy-paper: #26362c; --anatomy-top: #344537; --anatomy-shade-0: #18271d; --anatomy-shade-1: #293931; --anatomy-shade-2: #445247; --anatomy-shade-3: #5c6b5c; --anatomy-lo: #1e2b22; --anatomy-faint: #f3f5e742; --anatomy-weight: .65px; }
+.ram-art .ram-pcb { --anatomy-top: url(#ram-pcb); --anatomy-shade-0: #203324; --anatomy-shade-2: #496044; --anatomy-lo: #202b21; --anatomy-weight: .85px; }
+.ram-art .ram-package { --anatomy-top: url(#ram-package); --anatomy-shade-1: #242a20; --anatomy-shade-2: #3c4338; --anatomy-lo: #1a261d; }
+.ram-art .ram-steel { --anatomy-paper: #a6ad9f; --anatomy-top: url(#ram-metal); --anatomy-shade-1: #6d796b; --anatomy-shade-2: #929e8c; --anatomy-shade-3: #b5bfb0; --anatomy-lo: #4e5a4c; --anatomy-faint: #fbfff0b8; }
+.ram-art .ram-groove { --anatomy-top: #8c9889; --anatomy-lo: #62705e; --anatomy-faint: #d7dfce; --anatomy-weight: .45px; }
+.ram-art .ram-band { --anatomy-top: url(#ram-band); --anatomy-shade-2: #556252; --anatomy-lo: #293529; }
+.ram-art .ram-thermal { --anatomy-top: url(#ram-pad); --anatomy-shade-2: #6e8a83; --anatomy-lo: #516b63; }
+.ram-art .ram-ceramic { --anatomy-top: #b4a689; --anatomy-shade-2: #766f56; --anatomy-lo: #675e4c; --anatomy-weight: .35px; }
+.ram-art .ram-passive { --anatomy-top: #9aa99b; --anatomy-shade-2: #69766a; --anatomy-weight: .35px; }
+.ram-art .ram-copper-trace { stroke: #a2b47d; opacity: .64; stroke-width: .55px; }
+.ram-art .ram-lands { fill: #789683; }
+.ram-art .ram-via { fill: #98a86e; }
+.ram-art .ram-test-pad { fill: #c1a36a; stroke: #dfca8d; stroke-width: .4; }
+.ram-art .ram-silk { stroke: #a1b299; stroke-width: .55px; opacity: .68; fill: none; }
+.ram-art .ram-gold-fingers { fill: url(#ram-gold); }
+.ram-art .ram-package-rim { stroke: #838b79; stroke-width: .6px; opacity: .55; }
+.ram-art .ram-index-mark { fill: #a8af9d; }
+.ram-art .ram-trace-highlight { fill: none; stroke: #dcf494; stroke-width: 1.85; opacity: 0; stroke-linejoin: round; transition: opacity 160ms ease; pointer-events: none; }
+.ram-art [data-ram-part]:hover .ram-trace-highlight { opacity: .52; }
+.ram-workbench[data-selection='spreader'] [data-ram-part='spreader'] .ram-trace-highlight,
+.ram-workbench[data-selection='dram'] [data-ram-part='dram'] .ram-trace-highlight,
+.ram-workbench[data-selection='pmic'] [data-ram-part='pmic'] .ram-trace-highlight,
+.ram-workbench[data-selection='spd'] [data-ram-part='spd'] .ram-trace-highlight,
+.ram-workbench[data-selection='pcb'] [data-ram-part='pcb'] .ram-trace-highlight,
+.ram-workbench[data-selection='contacts'] [data-ram-part='contacts'] .ram-trace-highlight { opacity: 1; }
+
+.ram-inspector { display: flex; flex-direction: column; padding: 15px 16px; background: #fcfdf9; }
+.ram-inspector h2 { margin: 3px 1px 12px; font-size: 18px; font-weight: 650; letter-spacing: -.035em; }
+.ram-parts { padding: 0; margin: 0; list-style: none; }
+.ram-parts li + li { border-top: 1px solid #e4e9de; }
+.ram-parts button { display: grid; grid-template-columns: 23px 1fr 16px; width: 100%; min-height: 44px; align-items: center; gap: 8px; padding: 5px 7px; border: 1px solid transparent; border-radius: 4px; background: transparent; text-align: start; font-size: 13px; font-weight: 550; }
+.ram-parts button:hover { background: #f0f4e7; }
+.ram-parts button[aria-pressed='true'] { border-color: #cfdbba; background: #eaf0dd; font-weight: 650; }
+.ram-parts button:focus-visible { outline-offset: 1px; }
+.ram-parts button > svg { color: #506347; }
+.ram-part-number { display: grid; place-items: center; height: 23px; border: 1px solid #d8e1cf; border-radius: 3px; color: #43583a; }
+.ram-parts button[aria-pressed='true'] .ram-part-number { background: #d9edab; border-color: #bcd18e; }
+.ram-part-detail { flex: 1; min-height: 121px; margin-top: 15px; padding: 12px; border: 1px solid #d9e0d2; border-radius: 4px; background: #f0f4e9; }
+.ram-part-detail h3 { margin-bottom: 5px; font-size: 15px; font-weight: 650; letter-spacing: -.025em; }
+.ram-part-detail p { color: #485743; font-size: 13px; line-height: 1.5; }
+
+.ram-specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 12px 0 0; border: 1px solid #dce3d5; border-radius: 5px; background: #f7f9f3; }
+.ram-specs div { min-width: 0; padding: 12px 14px; }
+.ram-specs div + div { border-left: 1px solid #dce3d5; }
+.ram-specs dt { color: #55644f; text-transform: uppercase; }
+.ram-specs dd { margin: 4px 0 0; font-size: 19px; font-weight: 580; font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
+.ram-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 14px; color: #52604e; font-size: 12px; }
+.ram-footer a { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; white-space: nowrap; }
+.ram-footer a:hover { text-decoration: underline; }
+.ram-footer a svg { width: 12px; height: 12px; }
+
+@media (max-width: 900px) {
+  .ram-main { padding-inline: 0; }
+  .ram-header { padding-inline: 4px; }
+  .ram-surface { min-height: 335px; }
+}
+@media (max-width: 660px) {
+  .ram-workbench { grid-template-columns: minmax(0, 1fr); }
+  .ram-header { min-height: 64px; }
+  .ram-main { padding-top: 25px; }
+  .ram-intro { margin-bottom: 17px; }
+  .ram-intro p { font-size: 14px; }
+  .ram-figure-top, .ram-caption { padding-inline: 9px; }
+  .ram-surface { min-height: clamp(190px, 57vw, 320px); padding-inline: 0; }
+  .ram-art { width: 111%; max-width: none; margin-inline: -5.5%; }
+  .ram-caption { font-size: 9px; }
+  .ram-inspector { padding: 12px; }
+  .ram-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .ram-parts li + li { border-top: none; }
+  .ram-parts button { height: 100%; min-height: 48px; grid-template-columns: 22px 1fr; gap: 5px; padding-inline: 4px; }
+  .ram-parts button > svg { display: none; }
+  .ram-part-detail { min-height: 103px; }
+  .ram-specs div { padding: 10px 7px; }
+  .ram-specs dt { font-size: 8px; }
+  .ram-specs dd { font-size: 17px; }
+}
