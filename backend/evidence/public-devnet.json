@@ -1,0 +1,19 @@
+{
+  "provider": "public-devnet",
+  "network": "devnet",
+  "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "commitment": "finalized",
+  "height": 517787212,
+  "programSlot": 530744105,
+  "mintSlot": 530744105,
+  "dao": "4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph",
+  "daoAccountOwner": null,
+  "daoTokenAccount": "8b3zL2mXyVC33xuobCRcDhSGxzFHm61HJvZWDEyYm7Dp",
+  "daoTokenAccountSlot": 530744105,
+  "decimals": 6,
+  "faucet": {
+    "method": "OPTIONS",
+    "httpStatus": 204,
+    "fundingVerified": false
+  }
+}

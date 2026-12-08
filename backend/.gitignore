@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*keypair*.json
+*wallet*.json
+*.pem
+*.key
+.pnpm-store/
+.lotnox/
+*.sqlite*

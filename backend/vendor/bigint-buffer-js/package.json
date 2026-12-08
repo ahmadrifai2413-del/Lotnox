@@ -1,0 +1,1 @@
+{"name":"@lotnox/bigint-buffer-js","version":"1.1.5-js.1","private":true,"license":"Apache-2.0","main":"index.cjs","types":"index.d.ts","description":"JavaScript-only distribution of the upstream bigint-buffer 1.1.5 portable implementation"}

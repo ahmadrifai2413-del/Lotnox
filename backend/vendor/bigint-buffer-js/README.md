@@ -1,0 +1,1 @@
+Lotnox packages the unchanged dist/browser.js and declarations from bigint-buffer 1.1.5 under the included Apache 2.0 license. The native binding, build scripts and binding loader are excluded. The pnpm override supplies these four portable conversion functions to the Solana SDK dependency graph.

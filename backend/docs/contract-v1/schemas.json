@@ -1,0 +1,2460 @@
+{
+  "schemas": {
+    "Amount": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "atoms": {
+          "$ref": "Int"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "mint": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "atoms",
+        "decimals",
+        "mint",
+        "symbol"
+      ],
+      "additionalProperties": false
+    },
+    "Availability": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "ready"
+        },
+        {
+          "type": "string",
+          "const": "degraded"
+        },
+        {
+          "type": "string",
+          "const": "blocked"
+        }
+      ]
+    },
+    "Capabilities": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "perp": {
+          "type": "object",
+          "properties": {
+            "availability": {
+              "$ref": "Availability"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "long": {
+              "type": "boolean"
+            },
+            "short": {
+              "type": "boolean"
+            },
+            "safeClose": {
+              "type": "boolean"
+            },
+            "deposit": {
+              "type": "boolean"
+            },
+            "withdraw": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "availability",
+            "reason",
+            "long",
+            "short",
+            "safeClose",
+            "deposit",
+            "withdraw"
+          ],
+          "additionalProperties": false
+        },
+        "prediction": {
+          "type": "object",
+          "properties": {
+            "availability": {
+              "$ref": "Availability"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "buy": {
+              "type": "boolean"
+            },
+            "claim": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "availability",
+            "reason",
+            "buy",
+            "claim"
+          ],
+          "additionalProperties": false
+        },
+        "calculator": {
+          "type": "object",
+          "properties": {
+            "availability": {
+              "$ref": "Availability"
+            }
+          },
+          "required": [
+            "availability"
+          ],
+          "additionalProperties": false
+        },
+        "rpc": {
+          "$ref": "Availability"
+        },
+        "customRegistry": {
+          "$ref": "Availability"
+        }
+      },
+      "required": [
+        "perp",
+        "prediction",
+        "calculator",
+        "rpc",
+        "customRegistry"
+      ],
+      "additionalProperties": false
+    },
+    "CloseRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "size": {
+          "type": "object",
+          "properties": {
+            "atoms": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:0|-?[1-9][0-9]*)$"
+            },
+            "scale": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "atoms",
+            "scale",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "limitPrice": {
+          "type": "object",
+          "properties": {
+            "atoms": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:0|-?[1-9][0-9]*)$"
+            },
+            "scale": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "atoms",
+            "scale",
+            "unit"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "marketId",
+        "wallet",
+        "size",
+        "limitPrice"
+      ],
+      "additionalProperties": false
+    },
+    "CollateralInfo": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "walletBalance": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deposited": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "available": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observedSlot": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "walletBalance",
+        "deposited",
+        "available",
+        "observedSlot"
+      ],
+      "additionalProperties": false
+    },
+    "CollateralRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "amount": {
+          "$ref": "Amount"
+        }
+      },
+      "required": [
+        "marketId",
+        "wallet",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorCode": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "INVALID_INPUT",
+        "UNSUPPORTED",
+        "STALE_ORACLE",
+        "QUOTE_EXPIRED",
+        "INSUFFICIENT_COLLATERAL",
+        "SLIPPAGE_EXCEEDED",
+        "MARKET_CLOSED",
+        "NOT_RESOLVED",
+        "INTENT_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "NOT_FOUND",
+        "UNAUTHORIZED",
+        "RATE_LIMITED",
+        "RPC_UNAVAILABLE",
+        "INTEGRATION_BLOCKED",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "ErrorEnvelope": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "$ref": "ErrorCode"
+            },
+            "message": {
+              "type": "string"
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "details": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "code",
+            "message",
+            "retryable"
+          ],
+          "additionalProperties": false
+        },
+        "meta": {
+          "$ref": "Meta"
+        }
+      },
+      "required": [
+        "error",
+        "meta"
+      ],
+      "additionalProperties": false
+    },
+    "HedgeRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "gpuHours": {
+          "$ref": "Scaled"
+        },
+        "providerInitial": {
+          "$ref": "Scaled"
+        },
+        "providerScenario": {
+          "$ref": "Scaled"
+        },
+        "indexInitial": {
+          "$ref": "Scaled"
+        },
+        "indexScenario": {
+          "$ref": "Scaled"
+        },
+        "direction": {
+          "$ref": "Side"
+        },
+        "exposureHours": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feesUsd": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fundingUsd": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prediction": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "spendUsd": {
+                  "$ref": "Scaled"
+                },
+                "grossPayoutIfWinUsd": {
+                  "$ref": "Scaled"
+                },
+                "additionalFeeUsd": {
+                  "anyOf": [
+                    {
+                      "$ref": "Scaled"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "spendUsd",
+                "grossPayoutIfWinUsd",
+                "additionalFeeUsd"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "gpuHours",
+        "providerInitial",
+        "providerScenario",
+        "indexInitial",
+        "indexScenario",
+        "direction",
+        "exposureHours",
+        "feesUsd",
+        "fundingUsd",
+        "prediction"
+      ],
+      "additionalProperties": false
+    },
+    "HedgeResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "initialBill": {
+          "$ref": "Scaled"
+        },
+        "scenarioBill": {
+          "$ref": "Scaled"
+        },
+        "additionalBill": {
+          "$ref": "Scaled"
+        },
+        "grossEstimatedPnl": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "netEstimatedPnl": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "remainingBeforeCosts": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "remainingAfterCosts": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "predictionNetIfWin": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "predictionNetIfLose": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string",
+          "const": "Simulasi tagihan"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "initialBill",
+        "scenarioBill",
+        "additionalBill",
+        "grossEstimatedPnl",
+        "netEstimatedPnl",
+        "remainingBeforeCosts",
+        "remainingAfterCosts",
+        "predictionNetIfWin",
+        "predictionNetIfLose",
+        "label",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "Int": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?:0|-?[1-9][0-9]*)$"
+    },
+    "MarketInfo": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "network": {
+          "type": "string",
+          "const": "devnet"
+        },
+        "programId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "marketAddress": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collateralMint": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collateralDecimals": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "priceUnit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quantityUnit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "priceTick": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sizeStep": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contractMultiplier": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "marginModel": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capabilities": {
+          "type": "object",
+          "properties": {
+            "long": {
+              "type": "boolean"
+            },
+            "short": {
+              "type": "boolean"
+            },
+            "safeClose": {
+              "type": "boolean"
+            },
+            "deposit": {
+              "type": "boolean"
+            },
+            "withdraw": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "long",
+            "short",
+            "safeClose",
+            "deposit",
+            "withdraw"
+          ],
+          "additionalProperties": false
+        },
+        "availability": {
+          "$ref": "Availability"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "Source"
+        }
+      },
+      "required": [
+        "marketId",
+        "network",
+        "programId",
+        "marketAddress",
+        "collateralMint",
+        "collateralDecimals",
+        "priceUnit",
+        "quantityUnit",
+        "priceTick",
+        "sizeStep",
+        "contractMultiplier",
+        "marginModel",
+        "capabilities",
+        "availability",
+        "reason",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "Meta": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "Mode"
+        },
+        "network": {
+          "type": "string",
+          "const": "devnet"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "mode",
+        "network",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
+    "Mode": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "mock"
+        },
+        {
+          "type": "string",
+          "const": "devnet"
+        }
+      ]
+    },
+    "OpenRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "side": {
+          "$ref": "Side"
+        },
+        "size": {
+          "type": "object",
+          "properties": {
+            "atoms": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:0|-?[1-9][0-9]*)$"
+            },
+            "scale": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "atoms",
+            "scale",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "limitPrice": {
+          "type": "object",
+          "properties": {
+            "atoms": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:0|-?[1-9][0-9]*)$"
+            },
+            "scale": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "atoms",
+            "scale",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "quote": {
+          "$ref": "Quote"
+        }
+      },
+      "required": [
+        "marketId",
+        "wallet",
+        "side",
+        "size",
+        "limitPrice",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "OraclePrice": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "Source"
+        },
+        "observedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observedSlot": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "feedAddress": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maxAgeSeconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "price",
+        "source",
+        "observedAt",
+        "observedSlot",
+        "stale",
+        "feedAddress",
+        "maxAgeSeconds"
+      ],
+      "additionalProperties": false
+    },
+    "Outcome": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "YES"
+        },
+        {
+          "type": "string",
+          "const": "NO"
+        }
+      ]
+    },
+    "PerpQuoteResponse": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side": {
+          "$ref": "Side"
+        },
+        "requestedSize": {
+          "$ref": "Scaled"
+        },
+        "estimatedFillSize": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimatedPrice": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limitPrice": {
+          "$ref": "Scaled"
+        },
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "margin": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        "source": {
+          "$ref": "Source"
+        },
+        "observedSlot": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "liquidationPrice": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "quoteId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        }
+      },
+      "required": [
+        "marketId",
+        "side",
+        "requestedSize",
+        "estimatedFillSize",
+        "estimatedPrice",
+        "limitPrice",
+        "fee",
+        "margin",
+        "expiresAt",
+        "source",
+        "observedSlot",
+        "liquidationPrice",
+        "warnings",
+        "quoteId",
+        "wallet"
+      ],
+      "additionalProperties": false
+    },
+    "PositionRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        }
+      },
+      "required": [
+        "marketId",
+        "wallet"
+      ],
+      "additionalProperties": false
+    },
+    "PositionSnapshot": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "side": {
+          "$ref": "Side"
+        },
+        "size": {
+          "$ref": "Scaled"
+        },
+        "entryPrice": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "margin": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unrealizedPnl": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "realizedPnl": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "funding": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observedSlot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "source": {
+          "$ref": "Source"
+        }
+      },
+      "required": [
+        "marketId",
+        "wallet",
+        "side",
+        "size",
+        "entryPrice",
+        "margin",
+        "unrealizedPnl",
+        "realizedPnl",
+        "fee",
+        "funding",
+        "observedSlot",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "PredictionMarket": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "programId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "threshold": {
+          "$ref": "Scaled"
+        },
+        "observationStart": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        "observationEnd": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        "endTs": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        "datasetId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataKind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "synthetic"
+            },
+            {
+              "type": "string",
+              "const": "historical_replay"
+            },
+            {
+              "type": "string",
+              "const": "observed"
+            },
+            {
+              "type": "string",
+              "const": "mock"
+            }
+          ]
+        },
+        "testLiquidity": {
+          "type": "boolean"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "open"
+            },
+            {
+              "type": "string",
+              "const": "awaiting_resolution"
+            },
+            {
+              "type": "string",
+              "const": "resolved"
+            },
+            {
+              "type": "string",
+              "const": "unavailable"
+            }
+          ]
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "Outcome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resolver": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collateralMint": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collateralDecimals": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resolution": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "average": {
+                  "$ref": "Scaled"
+                },
+                "datasetHash": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "signature": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "average",
+                "datasetHash",
+                "signature"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rules": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "Source"
+        }
+      },
+      "required": [
+        "marketId",
+        "address",
+        "programId",
+        "question",
+        "threshold",
+        "observationStart",
+        "observationEnd",
+        "endTs",
+        "datasetId",
+        "dataKind",
+        "testLiquidity",
+        "state",
+        "outcome",
+        "resolver",
+        "collateralMint",
+        "collateralDecimals",
+        "resolution",
+        "rules",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "PredictionPosition": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "yesBalance": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "noBalance": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "claimable": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "Outcome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observedSlot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "source": {
+          "$ref": "Source"
+        }
+      },
+      "required": [
+        "marketId",
+        "wallet",
+        "yesBalance",
+        "noBalance",
+        "claimable",
+        "outcome",
+        "observedSlot",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "PredictionQuoteRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "outcome": {
+          "$ref": "Outcome"
+        },
+        "spend": {
+          "type": "object",
+          "properties": {
+            "atoms": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:0|-?[1-9][0-9]*)$"
+            },
+            "decimals": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "mint": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            "symbol": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "atoms",
+            "decimals",
+            "mint",
+            "symbol"
+          ],
+          "additionalProperties": false
+        },
+        "slippageBps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "marketId",
+        "wallet",
+        "outcome",
+        "spend",
+        "slippageBps"
+      ],
+      "additionalProperties": false
+    },
+    "PredictionQuote": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "outcome": {
+          "$ref": "Outcome"
+        },
+        "spend": {
+          "type": "object",
+          "properties": {
+            "atoms": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:0|-?[1-9][0-9]*)$"
+            },
+            "decimals": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "mint": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            },
+            "symbol": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "atoms",
+            "decimals",
+            "mint",
+            "symbol"
+          ],
+          "additionalProperties": false
+        },
+        "slippageBps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "quoteId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "totalDebit": {
+          "$ref": "Amount"
+        },
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feeIncluded": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimatedOut": {
+          "$ref": "Amount"
+        },
+        "minOut": {
+          "$ref": "Amount"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        "source": {
+          "$ref": "Source"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "marketId",
+        "wallet",
+        "outcome",
+        "spend",
+        "slippageBps",
+        "quoteId",
+        "totalDebit",
+        "fee",
+        "feeIncluded",
+        "estimatedOut",
+        "minOut",
+        "expiresAt",
+        "source",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "PreparedIntent": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "perp_open"
+            },
+            {
+              "type": "string",
+              "const": "perp_close"
+            },
+            {
+              "type": "string",
+              "const": "perp_deposit"
+            },
+            {
+              "type": "string",
+              "const": "perp_withdraw"
+            },
+            {
+              "type": "string",
+              "const": "prediction_buy"
+            },
+            {
+              "type": "string",
+              "const": "prediction_claim"
+            }
+          ]
+        },
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "devnet"
+                },
+                "transaction": {
+                  "$ref": "UnsignedTransaction"
+                }
+              },
+              "required": [
+                "kind",
+                "transaction"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "mock"
+                },
+                "scenarioId": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "scenarioId"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "intentId",
+        "clientRequestId",
+        "action",
+        "marketId",
+        "wallet",
+        "expiresAt",
+        "summary",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "QuoteRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "side": {
+          "$ref": "Side"
+        },
+        "size": {
+          "type": "object",
+          "properties": {
+            "atoms": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:0|-?[1-9][0-9]*)$"
+            },
+            "scale": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "atoms",
+            "scale",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "limitPrice": {
+          "type": "object",
+          "properties": {
+            "atoms": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:0|-?[1-9][0-9]*)$"
+            },
+            "scale": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "atoms",
+            "scale",
+            "unit"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "marketId",
+        "wallet",
+        "side",
+        "size",
+        "limitPrice"
+      ],
+      "additionalProperties": false
+    },
+    "Quote": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side": {
+          "$ref": "Side"
+        },
+        "requestedSize": {
+          "$ref": "Scaled"
+        },
+        "estimatedFillSize": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimatedPrice": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limitPrice": {
+          "$ref": "Scaled"
+        },
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "margin": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        "source": {
+          "$ref": "Source"
+        },
+        "observedSlot": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "liquidationPrice": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "marketId",
+        "side",
+        "requestedSize",
+        "estimatedFillSize",
+        "estimatedPrice",
+        "limitPrice",
+        "fee",
+        "margin",
+        "expiresAt",
+        "source",
+        "observedSlot",
+        "liquidationPrice",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "RegistryInfo": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "programId": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "marketPda": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "oraclePda": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "referencePrice": {
+          "$ref": "OraclePrice"
+        },
+        "venuePriceLinked": {
+          "type": "boolean"
+        },
+        "evidenceSignatures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "programId",
+        "marketPda",
+        "oraclePda",
+        "status",
+        "referencePrice",
+        "venuePriceLinked",
+        "evidenceSignatures"
+      ],
+      "additionalProperties": false
+    },
+    "Scaled": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "atoms": {
+          "$ref": "Int"
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "atoms",
+        "scale",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "Settlement": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "signature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "marketId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "closedSize": {
+          "$ref": "Scaled"
+        },
+        "entryPrice": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exitPrice": {
+          "anyOf": [
+            {
+              "$ref": "Scaled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "remainingSize": {
+          "$ref": "Scaled"
+        },
+        "realizedPnl": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "funding": {
+          "anyOf": [
+            {
+              "$ref": "Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observedSlot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reconciled": {
+          "type": "boolean"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "signature",
+        "marketId",
+        "wallet",
+        "closedSize",
+        "entryPrice",
+        "exitPrice",
+        "remainingSize",
+        "realizedPnl",
+        "fee",
+        "funding",
+        "observedSlot",
+        "reconciled",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "Side": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "long"
+        },
+        {
+          "type": "string",
+          "const": "short"
+        }
+      ]
+    },
+    "Source": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "mock"
+        },
+        {
+          "type": "string",
+          "const": "admin_test"
+        },
+        {
+          "type": "string",
+          "const": "inferra"
+        },
+        {
+          "type": "string",
+          "const": "venue"
+        }
+      ]
+    },
+    "TransactionObservation": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signature": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "TxStatus"
+        },
+        "chainConfirmation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "processed"
+            },
+            {
+              "type": "string",
+              "const": "confirmed"
+            },
+            {
+              "type": "string",
+              "const": "finalized"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reconciliation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "pending"
+            },
+            {
+              "type": "string",
+              "const": "verified"
+            },
+            {
+              "type": "string",
+              "const": "mismatch"
+            },
+            {
+              "type": "string",
+              "const": "unavailable"
+            }
+          ]
+        },
+        "errorCode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retrySameBytesAllowed": {
+          "type": "boolean"
+        },
+        "canRequestNewSignature": {
+          "type": "boolean"
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+        },
+        "explorerUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "requestedSize": {
+                  "$ref": "Scaled"
+                },
+                "filledSize": {
+                  "$ref": "Scaled"
+                },
+                "remainingSize": {
+                  "$ref": "Scaled"
+                },
+                "position": {
+                  "anyOf": [
+                    {
+                      "$ref": "PositionSnapshot"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "settlement": {
+                  "anyOf": [
+                    {
+                      "$ref": "Settlement"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "predictionPosition": {
+                  "anyOf": [
+                    {
+                      "$ref": "PredictionPosition"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "balanceDelta": {
+                  "anyOf": [
+                    {
+                      "$ref": "Amount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "intentId",
+        "signature",
+        "status",
+        "chainConfirmation",
+        "reconciliation",
+        "errorCode",
+        "retrySameBytesAllowed",
+        "canRequestNewSignature",
+        "observedAt",
+        "explorerUrl",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    "TxStatus": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "awaiting_signature"
+        },
+        {
+          "type": "string",
+          "const": "submitted"
+        },
+        {
+          "type": "string",
+          "const": "confirmed"
+        },
+        {
+          "type": "string",
+          "const": "failed"
+        },
+        {
+          "type": "string",
+          "const": "expired"
+        },
+        {
+          "type": "string",
+          "const": "unknown"
+        }
+      ]
+    },
+    "UnsignedTransaction": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "network": {
+          "type": "string",
+          "const": "devnet"
+        },
+        "transactionBase64": {
+          "type": "string",
+          "minLength": 1,
+          "format": "base64",
+          "contentEncoding": "base64",
+          "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "legacy"
+            },
+            {
+              "type": "string",
+              "const": "v0"
+            }
+          ]
+        },
+        "blockhash": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        },
+        "lastValidBlockHeight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "requiredSigners": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 44
+          }
+        },
+        "feePayer": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 44
+        }
+      },
+      "required": [
+        "network",
+        "transactionBase64",
+        "format",
+        "blockhash",
+        "lastValidBlockHeight",
+        "requiredSigners",
+        "feePayer"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "mode": "mock",
+  "active": {
+    "marketId": "h100-yes-no",
+    "address": null,
+    "programId": null,
+    "question": "Is the mean mock H100 SXM index above $3.80 per GPU hour?",
+    "threshold": {
+      "atoms": "3800000",
+      "scale": 6,
+      "unit": "USD/GPU_HOUR"
+    },
+    "observationStart": "2026-12-08T00:00:00Z",
+    "observationEnd": "2026-12-08T00:05:00Z",
+    "endTs": "2026-12-08T00:05:00Z",
+    "datasetId": "lotnox-b1-mock",
+    "dataKind": "mock",
+    "testLiquidity": true,
+    "state": "open",
+    "outcome": null,
+    "resolver": null,
+    "collateralMint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+    "collateralDecimals": 6,
+    "resolution": null,
+    "rules": "Strictly greater wins YES. Equality wins NO. Missing samples leave the result pending.",
+    "source": "mock"
+  },
+  "expired": {
+    "marketId": "h100-yes-no",
+    "address": null,
+    "programId": null,
+    "question": "Is the mean mock H100 SXM index above $3.80 per GPU hour?",
+    "threshold": {
+      "atoms": "3800000",
+      "scale": 6,
+      "unit": "USD/GPU_HOUR"
+    },
+    "observationStart": "2026-12-08T00:00:00Z",
+    "observationEnd": "2026-12-08T00:05:00Z",
+    "endTs": "2026-12-08T00:05:00Z",
+    "datasetId": "lotnox-b1-mock",
+    "dataKind": "mock",
+    "testLiquidity": true,
+    "state": "awaiting_resolution",
+    "outcome": null,
+    "resolver": null,
+    "collateralMint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+    "collateralDecimals": 6,
+    "resolution": null,
+    "rules": "Strictly greater wins YES. Equality wins NO. Missing samples leave the result pending.",
+    "source": "mock"
+  },
+  "resolved": {
+    "marketId": "h100-yes-no",
+    "address": null,
+    "programId": null,
+    "question": "Is the mean mock H100 SXM index above $3.80 per GPU hour?",
+    "threshold": {
+      "atoms": "3800000",
+      "scale": 6,
+      "unit": "USD/GPU_HOUR"
+    },
+    "observationStart": "2026-12-08T00:00:00Z",
+    "observationEnd": "2026-12-08T00:05:00Z",
+    "endTs": "2026-12-08T00:05:00Z",
+    "datasetId": "lotnox-b1-mock",
+    "dataKind": "mock",
+    "testLiquidity": true,
+    "state": "resolved",
+    "outcome": "YES",
+    "resolver": null,
+    "collateralMint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+    "collateralDecimals": 6,
+    "resolution": null,
+    "rules": "Strictly greater wins YES. Equality wins NO. Missing samples leave the result pending.",
+    "source": "mock"
+  },
+  "quote": {
+    "marketId": "h100-yes-no",
+    "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+    "outcome": "YES",
+    "spend": {
+      "atoms": "10000000",
+      "decimals": 6,
+      "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+      "symbol": "mUSDC"
+    },
+    "slippageBps": 100,
+    "quoteId": "mock-yes-budget-10",
+    "totalDebit": {
+      "atoms": "10000000",
+      "decimals": 6,
+      "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+      "symbol": "mUSDC"
+    },
+    "fee": {
+      "atoms": "200000",
+      "decimals": 6,
+      "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+      "symbol": "mUSDC"
+    },
+    "feeIncluded": true,
+    "estimatedOut": {
+      "atoms": "12000000",
+      "decimals": 6,
+      "mint": "Aa2NkXBkoTz4h7hrZHvtXSiLzPc2JYddAM7aAYr8GrWk",
+      "symbol": "YES"
+    },
+    "minOut": {
+      "atoms": "11880000",
+      "decimals": 6,
+      "mint": "Aa2NkXBkoTz4h7hrZHvtXSiLzPc2JYddAM7aAYr8GrWk",
+      "symbol": "YES"
+    },
+    "expiresAt": "2026-12-08T00:01:00Z",
+    "source": "mock",
+    "warnings": [
+      "Illustrative fixture only"
+    ]
+  },
+  "winning": {
+    "marketId": "h100-yes-no",
+    "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+    "yesBalance": {
+      "atoms": "12000000",
+      "decimals": 6,
+      "mint": "Aa2NkXBkoTz4h7hrZHvtXSiLzPc2JYddAM7aAYr8GrWk",
+      "symbol": "YES"
+    },
+    "noBalance": null,
+    "claimable": {
+      "atoms": "12000000",
+      "decimals": 6,
+      "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+      "symbol": "mUSDC"
+    },
+    "outcome": "YES",
+    "observedSlot": 0,
+    "source": "mock"
+  },
+  "losing": {
+    "marketId": "h100-yes-no",
+    "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+    "yesBalance": {
+      "atoms": "12000000",
+      "decimals": 6,
+      "mint": "Aa2NkXBkoTz4h7hrZHvtXSiLzPc2JYddAM7aAYr8GrWk",
+      "symbol": "YES"
+    },
+    "noBalance": null,
+    "claimable": {
+      "atoms": "0",
+      "decimals": 6,
+      "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+      "symbol": "mUSDC"
+    },
+    "outcome": "NO",
+    "observedSlot": 0,
+    "source": "mock"
+  },
+  "pending": {
+    "intentId": "fixture-only",
+    "signature": null,
+    "status": "awaiting_signature",
+    "chainConfirmation": null,
+    "reconciliation": "pending",
+    "errorCode": null,
+    "retrySameBytesAllowed": false,
+    "canRequestNewSignature": false,
+    "observedAt": "2026-12-08T00:00:00Z",
+    "explorerUrl": null,
+    "result": null
+  },
+  "unknown": {
+    "intentId": "fixture-only",
+    "signature": null,
+    "status": "unknown",
+    "chainConfirmation": null,
+    "reconciliation": "unavailable",
+    "errorCode": null,
+    "retrySameBytesAllowed": false,
+    "canRequestNewSignature": false,
+    "observedAt": "2026-12-08T00:00:00Z",
+    "explorerUrl": null,
+    "result": null
+  },
+  "claimable": {
+    "atoms": "12000000",
+    "decimals": 6,
+    "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+    "symbol": "mUSDC"
+  },
+  "unavailable": {
+    "error": {
+      "code": "INTEGRATION_BLOCKED",
+      "message": "Fixture unavailable",
+      "retryable": false
+    },
+    "meta": {
+      "mode": "mock",
+      "network": "devnet",
+      "requestId": "fixture"
+    }
+  }
+}

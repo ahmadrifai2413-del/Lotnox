@@ -1,0 +1,110 @@
+{
+  "mode": "mock",
+  "network": "devnet",
+  "fixtureClock": "2026-12-08T00:00:00Z",
+  "perpMarket": {
+    "marketId": "h100-perp",
+    "network": "devnet",
+    "programId": null,
+    "marketAddress": null,
+    "collateralMint": null,
+    "collateralDecimals": null,
+    "priceUnit": "USD/GPU_HOUR",
+    "quantityUnit": "GPU_HOUR",
+    "priceTick": null,
+    "sizeStep": null,
+    "contractMultiplier": null,
+    "marginModel": null,
+    "capabilities": {
+      "long": true,
+      "short": false,
+      "safeClose": true,
+      "deposit": false,
+      "withdraw": false
+    },
+    "availability": "ready",
+    "reason": null,
+    "source": "mock"
+  },
+  "oracle": {
+    "price": {
+      "atoms": "3500000",
+      "scale": 6,
+      "unit": "USD/GPU_HOUR"
+    },
+    "source": "mock",
+    "observedAt": "2026-12-08T00:00:00Z",
+    "observedSlot": null,
+    "stale": false,
+    "feedAddress": null,
+    "maxAgeSeconds": 60
+  },
+  "predictionMarket": {
+    "marketId": "h100-yes-no",
+    "address": null,
+    "programId": null,
+    "question": "Is the mean mock H100 SXM index above $3.80 per GPU hour?",
+    "threshold": {
+      "atoms": "3800000",
+      "scale": 6,
+      "unit": "USD/GPU_HOUR"
+    },
+    "observationStart": "2026-12-08T00:00:00Z",
+    "observationEnd": "2026-12-08T00:05:00Z",
+    "endTs": "2026-12-08T00:05:00Z",
+    "datasetId": "lotnox-b1-mock",
+    "dataKind": "mock",
+    "testLiquidity": true,
+    "state": "open",
+    "outcome": null,
+    "resolver": null,
+    "collateralMint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+    "collateralDecimals": 6,
+    "resolution": null,
+    "rules": "Strictly greater wins YES. Equality wins NO. Missing samples leave the result pending.",
+    "source": "mock"
+  },
+  "predictionQuote": {
+    "marketId": "h100-yes-no",
+    "wallet": "2guSXEYHDQHJeNZeFGXdQ3YA1jFZHfE5K9DhCZptV9vq",
+    "outcome": "YES",
+    "spend": {
+      "atoms": "10000000",
+      "decimals": 6,
+      "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+      "symbol": "mUSDC"
+    },
+    "slippageBps": 100,
+    "quoteId": "mock-yes-budget-10",
+    "totalDebit": {
+      "atoms": "10000000",
+      "decimals": 6,
+      "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+      "symbol": "mUSDC"
+    },
+    "fee": {
+      "atoms": "200000",
+      "decimals": 6,
+      "mint": "EZ1G5jmzJuKBEizDLaeHvyf14VHwvBhyMbQU2zJqd3cf",
+      "symbol": "mUSDC"
+    },
+    "feeIncluded": true,
+    "estimatedOut": {
+      "atoms": "12000000",
+      "decimals": 6,
+      "mint": "Aa2NkXBkoTz4h7hrZHvtXSiLzPc2JYddAM7aAYr8GrWk",
+      "symbol": "YES"
+    },
+    "minOut": {
+      "atoms": "11880000",
+      "decimals": 6,
+      "mint": "Aa2NkXBkoTz4h7hrZHvtXSiLzPc2JYddAM7aAYr8GrWk",
+      "symbol": "YES"
+    },
+    "expiresAt": "2026-12-08T00:01:00Z",
+    "source": "mock",
+    "warnings": [
+      "Illustrative fixture only"
+    ]
+  }
+}

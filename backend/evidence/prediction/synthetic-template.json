@@ -1,0 +1,27 @@
+{
+  "source": "Lotnox synthetic H100 SXM demo v1",
+  "dataKind": "synthetic",
+  "unit": "USD/GPU_HOUR",
+  "scale": 6,
+  "samples": [
+    {
+      "offsetSeconds": 60,
+      "priceAtoms": "3700000"
+    },
+    {
+      "offsetSeconds": 120,
+      "priceAtoms": "3900000"
+    },
+    {
+      "offsetSeconds": 180,
+      "priceAtoms": "4100000"
+    }
+  ],
+  "samplesSHA256": "caf215e7bd79b7db444004a38165650bb912720c2aca6704123e1788ad02fb25",
+  "thresholdAtoms": "3800000",
+  "sumAtoms": "11700000",
+  "count": "3",
+  "averageAtoms": "3900000",
+  "calculatedOutcome": "YES",
+  "chainResolutionStatus": "NOT EXECUTED"
+}

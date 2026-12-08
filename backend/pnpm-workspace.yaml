@@ -1,0 +1,9 @@
+allowBuilds:
+  esbuild: true
+  bigint-buffer: false
+  bufferutil: false
+  utf-8-validate: false
+overrides:
+  "rpc-websockets>utf-8-validate": "-"
+  "bigint-buffer": "file:./vendor/bigint-buffer-js"
+  "@anchor-lang/core>toml": "5.0.1"
