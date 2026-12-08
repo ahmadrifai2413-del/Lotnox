@@ -10,7 +10,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./idl/compute_market.json": "./dist/generated/compute_market.json"
   },
   "files": [
     "dist",

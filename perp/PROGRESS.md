@@ -1,5 +1,24 @@
 # Developer A progress
 
+## Phase A3
+
+- Fetched `origin` and verified the clean A2 baseline `f7f7466dc1fb823898755123e6eb18988043ab31` on `dev/perp`. `origin/main` pointed to `78a5e83ead64a32cdae7a2b8ee36ff3e687bcfef`. Developer B's `origin/dev/backend` pointed to `db5656951fd195da24671563ddd19788eb244b93` on an independent branch.
+- Published the built IDL as an SDK package subpath and preserved Shared Integration Contract v1.0 method signatures. The Devnet factory returns `INVALID_INPUT` for mock mode. A mock consumer remains B's responsibility. Valid blocked trading requests keep the documented typed errors and unknown values remain null.
+- With Node 24.23.0 and pnpm 11.25.0, frozen install, dependency peer checks, strict typecheck and the full suite passed. All 21 TypeScript tests passed, including exact-decimal price handling, Clock boundaries, disappearing attested accounts, sanitized RPC failures, and in-memory oracle send and reconciliation cases.
+- Rust 1.92.0 formatting passed. All 9 host tests and all 10 LiteSVM tests passed. LiteSVM ran the existing approved sBPFv3 ELF against local accounts. Package and SDK changes do not require a program redeployment.
+- Rechecked the approved 329,136-byte ELF against finalized ProgramData and both A2 transaction signatures at finalized slot `530790463`. At slot `530790344`, Config version was 1 and distinct admin and publisher identities matched A2. Sequence `1` still held `3.50 USD/GPU_HOUR`, source `admin_test`. The market was paused and the 60-second price was stale. [Read-only Devnet evidence](evidence/registry-a3-devnet.json)
+- The unsigned oracle-update preflight verified next sequence `2`, a 5,000-lamport fee, and a publisher balance of 0 lamports. It stopped before simulation or signing. Simulation and confirmation paths passed with in-memory fixtures, and the deployed instruction passed in LiteSVM. A live demo publication requires funded publisher fees and explicit approval. [Demo runbook](HANDOFF.md#demo-oracle-runbook)
+- At finalized slot `530791535`, the read-only Percolator SDK 8.0.0 probe verified both executable programs and decoded the documented reference market and its 6-decimal legacy SPL mint. Its H100 market address and configuration remain unverified. [Read-only Devnet evidence](evidence/registry-a3-devnet.json)
+- Packed `@compute-market/perp@0.1.0` and installed the 25-member tarball in an isolated consumer. The frozen reinstall, strict NodeNext declaration check, ESM and JSON IDL imports, mock rejection, blocked capability checks, and live registry read passed. The initial isolated install needed public npm access to populate its cache and reported an optional `utf-8-validate` peer warning from transitive `ws`. Node 24 ran the smoke test successfully. [Reproduction commands](README.md#isolated-package-smoke-test)
+- The source and archive review excludes operator scripts and private deployment material from the consumer package. The remediated local keypair remains ignored with explicit owner and Local System permissions only.
+
+| Gate | Result | Evidence and remaining work |
+|---|---|---|
+| SC-1 | PASS | Finalized custom registry deployment, initialization and price publication, exact ELF match, and verified SDK reads. |
+| PERP-1 | BLOCKED | Obtain authorized H100 market access and verify collateral, units, oracle, liquidity, matcher and keeper. |
+| PERP-2 | BLOCKED | Confirm an actual H100 long and verify fill, entry price and margin. |
+| PERP-3 | BLOCKED | Verify execution-time no-flip and on-chain limit rules, then confirm a close and reconcile actual venue settlement. |
+
 ## Phase A2
 
 - Revalidated the A1 baseline on `dev/perp` at `78a5e83ead64a32cdae7a2b8ee36ff3e687bcfef`. The fetched `main` and `dev/perp` refs both pointed to that commit. `git ls-remote --symref origin HEAD` advertised `dev/perp` as the default during inspection.

@@ -58,6 +58,7 @@
     "reason": "The custom Devnet registry is initialized and paused. Its admin_test reference has a 60-second freshness limit and no verified venue linkage.",
     "preflightEvidence": "../evidence/registry-a2-funded-preflight.json",
     "verificationEvidence": "../evidence/registry-a2-finalized.json",
+    "readOnlyVerificationEvidence": "../evidence/registry-a3-devnet.json",
     "programId": "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J",
     "programData": "AKdXHrfg5Ls18SRe48YoxsxoGPPM9uAmEAUeUsB6EoKr",
     "configPda": "3CLm7ZKtogpcqF9TTJAfM4ci6g2hd2PguLvYBEuFeJay",
@@ -65,6 +66,19 @@
     "oraclePda": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
     "deploymentSlot": 530768832,
     "initializationSlot": 530769260,
+    "lastVerifiedReference": {
+      "observedAtFinalizedSlot": 530790344,
+      "status": "paused",
+      "publisher": "HmNoRkVj5zPfA7NrcLfF7Ryo5jdCm6ABmih3FiA2RLFd",
+      "price": { "atoms": "3500000", "scale": 6, "unit": "USD/GPU_HOUR" },
+      "source": "admin_test",
+      "sequence": "1",
+      "updatedAt": "2026-12-08T08:55:33.000Z",
+      "updatedSlot": 530769260,
+      "maxAgeSeconds": 60,
+      "stale": true,
+      "venuePriceLinked": false
+    },
     "evidenceSignatures": [
       "3BTLz6uQzAowcaRz6zMQwdxZa5KnMyJ8vPTxKBCQRGimFDL7Rd8ZAZb3Z8G84eogMNLnuXuSB1XdPXhcTjaHSS3E",
       "2fJmuknToPMyo8hPteTtydER4kBYakyXyGiAuD9jWzuTv4sr9MRvwoQ6i4v3a3AFJTgsHUSyPxmzskoCqfE9ftNF"

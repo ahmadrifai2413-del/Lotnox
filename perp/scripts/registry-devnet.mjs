@@ -9,6 +9,7 @@ import {
   createRegistryConnection, readRegistrySnapshot, registryAccountSizes, registryAddresses,
   registryIdl, registryProgram, requireDevnet, verifyRegistryExecutable,
 } from '../dist/registry.js';
+import { OracleOperationError, oracleStatus, parseOraclePrice, reconcileOracleUpdate, updateOracle } from './oracle-operator.mjs';
 
 const devnetUrl = 'https://api.devnet.solana.com';
 const privateDir = process.env.COMPUTE_MARKET_PRIVATE_DIR ?? fileURLToPath(new URL('../.tools/a2/private/', import.meta.url));
@@ -239,19 +240,31 @@ async function initialize() {
 
 try {
   const [command = 'preflight', flag, ...extra] = process.argv.slice(2);
-  check(extra.length === 0, 'Unexpected registry command arguments.');
-  if (command === 'preflight' && (flag === undefined || flag === '--require-funding')) await preflight(flag !== undefined);
-  else if (command === 'initialize' && flag === '--execute-approved') await initialize();
-  else if (command === 'verify-deployment' && flag === undefined) {
-    await requireDevnet(connection);
-    const { deployer } = await getKeys();
-    console.log(JSON.stringify((await deployedSnapshot(deployer.publicKey)).evidence, null, 2));
+  if (command === 'oracle-update') {
+    check(extra.length === 0 || (extra.length === 2 && extra[0] === '--execute-approved'),
+      'Use oracle-update PRICE or oracle-update PRICE --execute-approved SEQUENCE.');
+    const result = await updateOracle(connection, parseOraclePrice(flag), extra[1], () => keypair('oracle_publisher'));
+    console.log(JSON.stringify(result, null, 2));
+  } else if (command === 'oracle-reconcile') {
+    check(extra.length === 2, 'Use oracle-reconcile SIGNATURE PRICE SEQUENCE.');
+    const result = await reconcileOracleUpdate(connection, flag, parseOraclePrice(extra[0]), extra[1]);
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    check(extra.length === 0, 'Unexpected registry command arguments.');
+    if (command === 'oracle-status' && flag === undefined) console.log(JSON.stringify(await oracleStatus(connection), null, 2));
+    else if (command === 'preflight' && (flag === undefined || flag === '--require-funding')) await preflight(flag !== undefined);
+    else if (command === 'initialize' && flag === '--execute-approved') await initialize();
+    else if (command === 'verify-deployment' && flag === undefined) {
+      await requireDevnet(connection);
+      const { deployer } = await getKeys();
+      console.log(JSON.stringify((await deployedSnapshot(deployer.publicKey)).evidence, null, 2));
+    } else if (command === 'read' && flag === undefined) {
+      const snapshot = await readRegistrySnapshot(connection);
+      console.log(JSON.stringify(snapshot ? { observedSlot: snapshot.slot, registry: snapshot.registry } : null, null, 2));
+    } else throw new OperatorError('Use read, oracle-status, oracle-update, oracle-reconcile, preflight, verify-deployment, or initialize.');
   }
-  else if (command === 'read' && flag === undefined) {
-    const snapshot = await readRegistrySnapshot(connection);
-    console.log(JSON.stringify(snapshot ? { observedSlot: snapshot.slot, registry: snapshot.registry } : null, null, 2));
-  } else throw new OperatorError('Use preflight, verify-deployment, read, or initialize --execute-approved after explicit approval.');
 } catch (error) {
-  console.error(error instanceof OperatorError ? error.message : 'Registry command failed. Check the Devnet RPC and any logged transaction signature.');
+  console.error(error instanceof OperatorError || error instanceof OracleOperationError ? error.message
+    : 'Registry command failed. Check the Devnet RPC and any logged transaction signature.');
   process.exitCode = 1;
 }

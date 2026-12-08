@@ -1,0 +1,170 @@
+{
+  "programVerification": {
+    "checkedAt": "2026-12-08T10:20:13.316Z",
+    "network": "devnet",
+    "commitment": "finalized",
+    "programObservedSlot": 530790463,
+    "programId": "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J",
+    "programData": "AKdXHrfg5Ls18SRe48YoxsxoGPPM9uAmEAUeUsB6EoKr",
+    "upgradeAuthority": "8Amz9AzeDAT2DTp2oAy9Pys3amXpYzW5ZPGnUH57iXiu",
+    "artifactBytes": 329136,
+    "artifactSha256": "2cb68cdb37ccd40911f41ce8e9886042c24176eeda4a78c39565d42f25d97609",
+    "localElfMatches": true,
+    "transactions": [
+      {
+        "signature": "3BTLz6uQzAowcaRz6zMQwdxZa5KnMyJ8vPTxKBCQRGimFDL7Rd8ZAZb3Z8G84eogMNLnuXuSB1XdPXhcTjaHSS3E",
+        "slot": 530768832,
+        "confirmationStatus": "finalized"
+      },
+      {
+        "signature": "2fJmuknToPMyo8hPteTtydER4kBYakyXyGiAuD9jWzuTv4sr9MRvwoQ6i4v3a3AFJTgsHUSyPxmzskoCqfE9ftNF",
+        "slot": 530769260,
+        "confirmationStatus": "finalized"
+      }
+    ]
+  },
+  "oracleStatus": {
+    "network": "devnet",
+    "commitment": "finalized",
+    "observedSlot": 530790344,
+    "clockSlot": "530790344",
+    "clockUnixTimestamp": "1796725184",
+    "configPda": "3CLm7ZKtogpcqF9TTJAfM4ci6g2hd2PguLvYBEuFeJay",
+    "configVersion": 1,
+    "admin": "8Amz9AzeDAT2DTp2oAy9Pys3amXpYzW5ZPGnUH57iXiu",
+    "publisher": "HmNoRkVj5zPfA7NrcLfF7Ryo5jdCm6ABmih3FiA2RLFd",
+    "sequence": "1",
+    "unixTimestamp": "1796720133",
+    "availability": "degraded",
+    "registry": {
+      "programId": "7BGtr5vxt6qfEpaiJB4fPcZ6B3ZHjfPFLqX1FUYJ3Q5J",
+      "marketPda": "CPiAd7Wb59316gihuhVY5HgyGQPVW6pTmCS2gxGimYyP",
+      "oraclePda": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
+      "status": "paused",
+      "venuePriceLinked": false,
+      "evidenceSignatures": [
+        "3BTLz6uQzAowcaRz6zMQwdxZa5KnMyJ8vPTxKBCQRGimFDL7Rd8ZAZb3Z8G84eogMNLnuXuSB1XdPXhcTjaHSS3E",
+        "2fJmuknToPMyo8hPteTtydER4kBYakyXyGiAuD9jWzuTv4sr9MRvwoQ6i4v3a3AFJTgsHUSyPxmzskoCqfE9ftNF"
+      ],
+      "referencePrice": {
+        "price": {
+          "atoms": "3500000",
+          "scale": 6,
+          "unit": "USD/GPU_HOUR"
+        },
+        "source": "admin_test",
+        "observedAt": "2026-12-08T08:55:33.000Z",
+        "observedSlot": 530769260,
+        "stale": true,
+        "feedAddress": "4FSuT5uNXd8TqNVMzkqyPkx3hUqFuZwpD4syTWs9rohR",
+        "maxAgeSeconds": 60
+      }
+    },
+    "publisherBalanceLamports": "0",
+    "balanceSlot": 530790345
+  },
+  "oraclePreflight": {
+    "state": "planned",
+    "network": "devnet",
+    "observedSlot": 530790349,
+    "publisher": "HmNoRkVj5zPfA7NrcLfF7Ryo5jdCm6ABmih3FiA2RLFd",
+    "price": {
+      "atoms": "3800000",
+      "scale": 6,
+      "unit": "USD/GPU_HOUR"
+    },
+    "source": "admin_test",
+    "sequence": "2",
+    "estimatedFeeLamports": "5000",
+    "publisherBalanceLamports": "0",
+    "result": "BLOCKED_INSUFFICIENT_PUBLISHER_FEE_BALANCE",
+    "simulated": false,
+    "signed": false,
+    "broadcast": false
+  },
+  "venueProbe": {
+    "observedAt": "2026-12-08T10:24:31.485Z",
+    "network": "devnet",
+    "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+    "commitment": "finalized",
+    "accountsSlot": 530791535,
+    "sdkVersion": "8.0.0",
+    "programs": {
+      "wrapper": {
+        "address": "ETDLAdiAyWnEUngspYczTXUceT6X8f92eZQvr8nmSkWB",
+        "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+        "executable": true,
+        "verified": true
+      },
+      "matcher": {
+        "address": "EDKKgRaVHna6FCxiY1kgMzegD9rpaN1nwJNSzAzeBUBX",
+        "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+        "executable": true,
+        "verified": true
+      }
+    },
+    "sampleMarket": {
+      "address": "9EPm8nB8Fs7WcEZgE1WGFPTGc6rAzD6GhFJyMm4dEFHn",
+      "name": "Percolator reference market",
+      "owner": "ETDLAdiAyWnEUngspYczTXUceT6X8f92eZQvr8nmSkWB",
+      "executable": false,
+      "verifiedOwner": true,
+      "layout": {
+        "dataLength": 33900,
+        "decoder": "parseWrapperConfigV17",
+        "marketAdmin": "GE8NTjew1sjLVb53J1jUczDKFwn6CAqT1HhbLZ8363QV",
+        "oracleMode": 3,
+        "maxStalenessSeconds": "0"
+      },
+      "mint": {
+        "address": "DJ54k4wH92NTtNP8RuHAwG8si1bevXEknzctDdqYN8eC",
+        "slot": 530791535,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "verified": true,
+        "decimals": 6
+      },
+      "decodeError": null
+    },
+    "h100Market": {
+      "address": null,
+      "verification": "UNVERIFIED"
+    },
+    "signers": [
+      {
+        "role": "DEPLOYER",
+        "address": null,
+        "balanceLamports": null,
+        "slot": null,
+        "status": "UNVERIFIED"
+      },
+      {
+        "role": "ORACLE_PUBLISHER",
+        "address": null,
+        "balanceLamports": null,
+        "slot": null,
+        "status": "UNVERIFIED"
+      },
+      {
+        "role": "LP",
+        "address": null,
+        "balanceLamports": null,
+        "slot": null,
+        "status": "UNVERIFIED"
+      },
+      {
+        "role": "KEEPER",
+        "address": null,
+        "balanceLamports": null,
+        "slot": null,
+        "status": "UNVERIFIED"
+      },
+      {
+        "role": "TRADER",
+        "address": null,
+        "balanceLamports": null,
+        "slot": null,
+        "status": "UNVERIFIED"
+      }
+    ]
+  }
+}

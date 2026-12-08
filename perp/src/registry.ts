@@ -17,7 +17,7 @@ const coder = new BorshAccountsCoder(registryIdl);
 const maxPriceAtoms = 1_000_000_000_000n;
 const registryManifest = JSON.parse(readFileSync(new URL('../manifests/h100-devnet.json', import.meta.url), 'utf8')) as {
   network: string;
-  registry: { verification: string; programId: string | null; marketPda: string | null;
+  registry: { verification: string; programId: string | null; configPda: string | null; marketPda: string | null;
     oraclePda: string | null; initializationSlot?: number; evidenceSignatures: string[] };
 };
 
@@ -88,28 +88,36 @@ export function verifyRegistryExecutable(account: AccountInfo<Buffer>, programDa
     && account.data.readUInt32LE(0) === 2 && account.data.subarray(4).equals(programData.toBuffer());
 }
 
-function finalizedEvidence(market: PublicKey, oracle: PublicKey, observedSlot: number): string[] {
+function attestedRegistry(addresses: ReturnType<typeof registryAddresses>, observedSlot: number): boolean {
   const { network, registry } = registryManifest;
-  if (network !== 'devnet' || registry.verification !== 'VERIFIED_FINALIZED'
-      || registry.programId !== registryProgram.toBase58() || registry.marketPda !== market.toBase58()
-      || registry.oraclePda !== oracle.toBase58() || registry.initializationSlot === undefined
-      || !Number.isSafeInteger(registry.initializationSlot) || observedSlot < registry.initializationSlot) return [];
-  return registry.evidenceSignatures.filter(signature => bs58.decodeUnsafe(signature)?.length === 64);
+  return network === 'devnet' && registry.verification === 'VERIFIED_FINALIZED'
+    && registry.programId === registryProgram.toBase58() && registry.configPda === addresses.config.toBase58()
+    && registry.marketPda === addresses.market.toBase58() && registry.oraclePda === addresses.oracle.toBase58()
+    && registry.initializationSlot !== undefined && Number.isSafeInteger(registry.initializationSlot)
+    && registry.initializationSlot > 0 && observedSlot >= registry.initializationSlot;
 }
 
-export async function readRegistrySnapshot(connection: Pick<Connection, 'getGenesisHash' | 'getMultipleAccountsInfoAndContext'>) {
+export async function readRegistrySnapshot(
+  connection: Pick<Connection, 'getGenesisHash' | 'getMultipleAccountsInfoAndContext'>, minContextSlot?: number,
+) {
   await requireDevnet(connection);
   const addresses = registryAddresses();
   let snapshot;
   try {
     snapshot = await connection.getMultipleAccountsInfoAndContext(
-      [registryProgram, addresses.config, addresses.market, addresses.oracle, SYSVAR_CLOCK_PUBKEY], 'finalized',
+      [registryProgram, addresses.config, addresses.market, addresses.oracle, SYSVAR_CLOCK_PUBKEY],
+      minContextSlot === undefined ? 'finalized' : { commitment: 'finalized', minContextSlot },
     );
   } catch {
     throw new RegistryReadError('RPC_UNAVAILABLE', 'Could not read the finalized registry accounts.');
   }
   const [program, config, market, oracle, clock] = snapshot.value;
-  if (snapshot.value.length !== 5) return invalidSnapshot();
+  const observedSlot = snapshot.context.slot;
+  if (snapshot.value.length !== 5 || !Number.isSafeInteger(observedSlot) || observedSlot < (minContextSlot ?? 0)) {
+    return invalidSnapshot();
+  }
+  const attested = attestedRegistry(addresses, observedSlot);
+  if (attested && (!program || !config || !market || !oracle)) return invalidSnapshot();
   if (!program && !config && !market && !oracle) return null;
   if (!program || !verifyRegistryExecutable(program, addresses.programData)) return invalidSnapshot();
 
@@ -139,8 +147,7 @@ export async function readRegistrySnapshot(connection: Pick<Connection, 'getGene
         || oracleData.max_age_seconds > 3_600) {
       return invalidSnapshot();
     }
-    if (!clock || !clock.owner.equals(sysvarOwner) || clock.executable || clock.data.length !== 40
-        || !Number.isSafeInteger(snapshot.context.slot) || snapshot.context.slot < 0) return invalidSnapshot();
+    if (!clock || !clock.owner.equals(sysvarOwner) || clock.executable || clock.data.length !== 40) return invalidSnapshot();
 
     const status = 'Paused' in marketData.status ? 'paused' : 'Active' in marketData.status ? 'active' : null;
     if (!status) return invalidSnapshot();
@@ -149,26 +156,29 @@ export async function readRegistrySnapshot(connection: Pick<Connection, 'getGene
     const timestamp = BigInt(oracleData.unix_timestamp.toString());
     const sequence = BigInt(oracleData.sequence.toString());
     const clockSlot = clock.data.readBigUInt64LE(0);
-    const age = clock.data.readBigInt64LE(32) - timestamp;
-    if (clockSlot > BigInt(snapshot.context.slot) || updatedSlot > BigInt(Number.MAX_SAFE_INTEGER)
-        || price > maxPriceAtoms || timestamp < 0n || (status === 'active' && sequence === 0n)
+    const clockUnixTimestamp = clock.data.readBigInt64LE(32);
+    const age = clockUnixTimestamp - timestamp;
+    if (clockSlot > BigInt(observedSlot) || updatedSlot > clockSlot || age < 0n
+        || price > maxPriceAtoms || timestamp < 0n || timestamp > 8_640_000_000_000n
+        || ((status === 'active' || attested) && sequence === 0n)
         || (sequence === 0n ? price !== 0n || updatedSlot !== 0n || timestamp !== 0n : price === 0n || updatedSlot === 0n)) {
       return invalidSnapshot();
     }
 
     const registry: RegistryInfo = {
       programId: registryProgram.toBase58(), marketPda: addresses.market.toBase58(), oraclePda: addresses.oracle.toBase58(),
-      status, venuePriceLinked: false, evidenceSignatures: finalizedEvidence(addresses.market, addresses.oracle, snapshot.context.slot),
+      status, venuePriceLinked: false, evidenceSignatures: attested
+        ? registryManifest.registry.evidenceSignatures.filter(signature => bs58.decodeUnsafe(signature)?.length === 64) : [],
       referencePrice: {
         price: sequence === 0n ? null : { atoms: price.toString(), scale: 6, unit: 'USD/GPU_HOUR' },
         source: 'admin_test',
         observedAt: sequence === 0n ? null : new Date(Number(timestamp * 1_000n)).toISOString(),
         observedSlot: sequence === 0n ? null : Number(updatedSlot),
-        stale: sequence === 0n || age < 0n || age > BigInt(oracleData.max_age_seconds) || clockSlot < updatedSlot,
+        stale: sequence === 0n || age > BigInt(oracleData.max_age_seconds),
         feedAddress: addresses.oracle.toBase58(), maxAgeSeconds: oracleData.max_age_seconds,
       },
     };
-    return { registry, slot: snapshot.context.slot, config: configData, market: marketData, oracle: oracleData };
+    return { registry, slot: observedSlot, clockSlot, clockUnixTimestamp, config: configData, market: marketData, oracle: oracleData };
   } catch {
     return invalidSnapshot();
   }
