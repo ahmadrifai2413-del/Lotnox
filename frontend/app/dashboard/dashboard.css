@@ -371,3 +371,12 @@
 @media (prefers-reduced-motion: reduce) {
   .dashboard-overview-result { animation: none; }
 }
+
+.live-market { padding: 1.25rem; align-self: start; display: grid; gap: 1rem; min-width: 0; }
+.live-market h2,.live-market h3,.live-market p { margin: 0; }
+.live-market fieldset { display: flex; gap: 1rem; border: 0; padding: 0; }
+.live-market legend { margin-bottom: .4rem; }
+.live-market input[type="text"] { display: block; font: inherit; border: 1px solid currentColor; background: transparent; color: inherit; border-radius: .4rem; padding: .5rem; max-width: 100%; }
+.live-market a { text-decoration: underline; }
+.live-market button:disabled { opacity: .55; cursor: not-allowed; }
+.live-review { display:grid; gap:.65rem; padding-top:1rem; border-top:1px solid currentColor; }

@@ -13,6 +13,9 @@ import { DashboardCalculator, DashboardResults } from './calculator';
 import { PhantomWallet } from './phantom-wallet';
 import { DashboardWallet } from './wallet';
 
+import { LivePrediction, RegistryPanel } from './live-market';
+import { PhantomProvider } from './phantom-context';
+
 const dashboardTabs = [
   { id: 'overview', label: 'Overview', icon: 'overview' },
   { id: 'perp', label: 'H100 Perp', icon: 'trend' },
@@ -260,7 +263,11 @@ function TradingPreview({ prediction, connected, shortAvailable }: { prediction:
   );
 }
 
-export function Dashboard({ data, demoHref }: { data?: DashboardSnapshot; demoHref?: string }) {
+type DashboardProps = { data?: DashboardSnapshot; demoHref?: string };
+export function Dashboard(props: DashboardProps) {
+  return props.data ? <Workspace {...props} /> : <PhantomProvider><Workspace {...props} /></PhantomProvider>;
+}
+function Workspace({ data, demoHref }: DashboardProps) {
   const [tab, setTab] = useState<DashboardTab>('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -395,12 +402,7 @@ export function Dashboard({ data, demoHref }: { data?: DashboardSnapshot; demoHr
                   <DashboardCalculator scenario={scenario} errors={errors} result={result} onChange={changeScenario}
                     onReset={resetScenario} showResults={isPrediction} />
                 </div>
-                {data ? <TradingPreview prediction={isPrediction} connected={connected} shortAvailable={data.capabilities.perp.short} /> : (
-                  <section className="dashboard-panel dashboard-positions" id="positions" tabIndex={-1} aria-labelledby="devnet-market-title">
-                    <header className="dashboard-panel-heading"><h2 id="devnet-market-title">Trading unavailable</h2></header>
-                    <p className="dashboard-empty">Market data, orders, and positions require the Devnet backend.</p>
-                  </section>
-                )}
+                {data ? <TradingPreview prediction={isPrediction} connected={connected} shortAvailable={data.capabilities.perp.short} /> : isPrediction ? <LivePrediction /> : <RegistryPanel />}
               </div>
             </>}
           </div>

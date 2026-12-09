@@ -29,13 +29,17 @@ import {
   type UnsignedTransaction,
 } from "../api/contracts";
 import { minAfterSlippage } from "../calculator/rounding";
-import { manifest as m } from "./manifest";
+import {
+  manifest as m,
+  officialCollateral,
+  predictionCollateral,
+  type PredictionCollateral,
+} from "./manifest";
 import { PredictDevnet, tokenData } from "./adapter";
 import { identity, expiry, resolve, utc, type Spec } from "./specification";
 import { buyFill } from "./simulation";
 
-const pk = (s: string) => new PublicKey(s),
-  mint = pk(m.collateralMint);
+const pk = (s: string) => new PublicKey(s);
 const ata = (token: PublicKey, owner: PublicKey) =>
   getAssociatedTokenAddressSync(token, owner, true);
 const amount = (n: bigint, key: PublicKey, symbol: string) => ({
@@ -44,7 +48,8 @@ const amount = (n: bigint, key: PublicKey, symbol: string) => ({
   mint: key.toBase58(),
   symbol,
 });
-export const collateral = (n: bigint) => amount(n, mint, "mUSDC");
+export const collateral = (n: bigint) =>
+  amount(n, pk(officialCollateral.mint), officialCollateral.symbol);
 export type Operation = "create" | "fund" | "buy" | "resolve" | "claim";
 export interface Preview {
   operation: Operation;
@@ -72,12 +77,18 @@ export const units = (s: string) => {
     throw invalid("Amount outside positive u64 range");
   return BigInt(s);
 };
-export function verifyQuote(q: PredictionQuote, wallet: string, now: number) {
+export function verifyQuote(
+  q: PredictionQuote,
+  wallet: string,
+  now: number,
+  asset: PredictionCollateral = officialCollateral,
+) {
   if (
     q.source !== "venue" ||
     q.wallet !== wallet ||
     q.marketId !== m.marketId ||
-    q.spend.mint !== m.collateralMint ||
+    q.spend.mint !== asset.mint ||
+    q.spend.symbol !== asset.symbol ||
     q.spend.decimals !== 6 ||
     q.totalDebit.atoms !== q.spend.atoms
   )
@@ -109,11 +120,13 @@ export class MarketLifecycle
   readonly yes;
   readonly no;
   readonly vault;
+  readonly collateralMint;
   constructor(
     readonly chain: Rpc,
     readonly spec: Spec,
   ) {
-    super(chain);
+    super(chain, predictionCollateral(spec.demoCollateralMint));
+    this.collateralMint = pk(this.collateralAsset.mint);
     this.identity = identity(spec);
     // All networking belongs to Rpc. The SDK only encodes, decodes and derives addresses.
     this.sdk = PmAmmClient.readOnly(
@@ -123,11 +136,14 @@ export class MarketLifecycle
         },
       }),
       pk(m.programId),
-      mint,
+      this.collateralMint,
     );
     this.yes = this.sdk.yesMint(this.identity.market);
     this.no = this.sdk.noMint(this.identity.market);
     this.vault = this.sdk.marketVault(this.identity.market);
+  }
+  collateralAmount(atoms: bigint) {
+    return amount(atoms, this.collateralMint, this.collateralAsset.symbol);
   }
   async pool() {
     const account = await this.chain.owned(
@@ -143,7 +159,7 @@ export class MarketLifecycle
     );
     if (
       !state.authority.equals(pk(this.spec.resolver)) ||
-      !state.collateralMint.equals(mint) ||
+      !state.collateralMint.equals(this.collateralMint) ||
       !state.yesMint.equals(this.yes) ||
       !state.noMint.equals(this.no) ||
       !state.vault.equals(this.vault) ||
@@ -174,7 +190,7 @@ export class MarketLifecycle
     const token = tokenData.parse(vault.value.data).parsed.info;
     if (
       token.owner !== this.identity.market.toBase58() ||
-      token.mint !== m.collateralMint ||
+      token.mint !== this.collateralAsset.mint ||
       token.tokenAmount.decimals !== 6
     )
       throw blocked("Invalid pool vault");
@@ -186,8 +202,10 @@ export class MarketLifecycle
     };
   }
   async inspect(): Promise<PredictionMarket> {
-    const { state } = await this.pool();
-    const now = await this.chain.chainTime();
+    const [{ state }, now] = await Promise.all([
+      this.pool(),
+      this.chain.chainTime(),
+    ]);
     return {
       marketId: m.marketId,
       address: this.identity.market.toBase58(),
@@ -207,7 +225,7 @@ export class MarketLifecycle
           : "open",
       outcome: state.resolved ? (state.winningSide === 1 ? "YES" : "NO") : null,
       resolver: this.spec.resolver,
-      collateralMint: m.collateralMint,
+      collateralMint: this.collateralAsset.mint,
       collateralDecimals: 6,
       resolution: null,
       rules: this.spec.rule,
@@ -244,7 +262,7 @@ export class MarketLifecycle
       yesBalance: amount(yes.atoms, this.yes, "YES"),
       noBalance: amount(no.atoms, this.no, "NO"),
       claimable: market.outcome
-        ? collateral(market.outcome === "YES" ? yes.atoms : no.atoms)
+        ? this.collateralAmount(market.outcome === "YES" ? yes.atoms : no.atoms)
         : null,
       outcome: market.outcome,
       observedSlot: Math.min(yes.slot, no.slot),
@@ -258,10 +276,12 @@ export class MarketLifecycle
     return market;
   }
   async sufficient(wallet: PublicKey, n: bigint) {
-    if ((await this.token(wallet, mint, true)).atoms < n)
+    if ((await this.token(wallet, this.collateralMint, true)).atoms < n)
       throw new ApiError(
         "INSUFFICIENT_COLLATERAL",
-        "Insufficient usable mUSDC in associated account",
+        "Insufficient usable " +
+          this.collateralAsset.symbol +
+          " in associated account",
         409,
       );
   }
@@ -284,7 +304,7 @@ export class MarketLifecycle
     return [
       this.ensure(wallet, wallet, this.yes),
       this.ensure(wallet, wallet, this.no),
-      this.ensure(wallet, pk(this.spec.resolver), mint),
+      this.ensure(wallet, pk(this.spec.resolver), this.collateralMint),
       await this.sdk.ix.swap({
         market: this.identity.market,
         signer: wallet,
@@ -328,9 +348,9 @@ export class MarketLifecycle
     const q = PredictionQuoteRequestSchema.parse(raw);
     if (
       q.marketId !== m.marketId ||
-      q.spend.mint !== m.collateralMint ||
+      q.spend.mint !== this.collateralAsset.mint ||
       q.spend.decimals !== 6 ||
-      q.spend.symbol !== "mUSDC" ||
+      q.spend.symbol !== this.collateralAsset.symbol ||
       q.slippageBps >= 10000
     )
       throw invalid("Invalid collateral, market or slippage");
@@ -342,6 +362,7 @@ export class MarketLifecycle
       wallet,
       await this.swapIxs(wallet, q.outcome, spend, 0n),
     );
+    const simulationStartedAt = Math.floor(Date.now() / 1000);
     const sim = await this.chain.simulateUnsigned(wire.transactionBase64);
     if (sim.value.err !== null) throw blocked("Devnet swap simulation failed");
     const ixs = sim.value.innerInstructions?.find(
@@ -353,27 +374,32 @@ export class MarketLifecycle
       ixs.instructions,
       tx,
       {
-        input: ata(mint, wallet).toBase58(),
+        input: ata(this.collateralMint, wallet).toBase58(),
         output: ata(key, wallet).toBase58(),
         mint: key.toBase58(),
         vault: this.vault.toBase58(),
-        dao: m.daoTokenAccount,
-        creator: ata(mint, pk(this.spec.resolver)).toBase58(),
+        dao: this.collateralAsset.daoTokenAccount,
+        creator: ata(this.collateralMint, pk(this.spec.resolver)).toBase58(),
       },
       spend,
     );
     const min = minAfterSlippage(fill.minted, q.slippageBps);
     if (min <= 0n) throw invalid("Slippage leaves zero minimum output");
-    const now = await this.chain.chainTime();
-    const expiry = Math.min(now + 30, Date.parse(this.spec.endTs) / 1000);
+    const now = Math.max(
+      await this.chain.chainTime(),
+      Math.floor(Date.now() / 1000),
+    );
+    const end = Date.parse(this.spec.endTs) / 1000;
+    if (now >= end) throw new ApiError("MARKET_CLOSED", "Market expired", 409);
+    const expiry = Math.min(simulationStartedAt + 30, end);
     if (expiry <= now)
-      throw new ApiError("MARKET_CLOSED", "Market expired", 409);
+      throw new ApiError("QUOTE_EXPIRED", "Request a new quote", 409);
     return PredictionQuoteSchema.parse({
       ...q,
-      totalDebit: collateral(spend),
+      totalDebit: this.collateralAmount(spend),
       estimatedOut: amount(fill.minted, key, q.outcome),
       minOut: amount(min, key, q.outcome),
-      fee: collateral(fill.fee),
+      fee: this.collateralAmount(fill.fee),
       feeIncluded: true,
       source: "venue",
       quoteId: randomUUID(),
@@ -395,11 +421,11 @@ export class MarketLifecycle
     deadline?: string,
   ): Promise<Preview> {
     const { wire, tx } = await this.assemble(signer, ixs);
-    const fee = await this.chain.feeForMessage(
-      tx.serializeMessage().toString("base64"),
-    );
-    if ((await this.chain.balance(signer.toBase58())) < fee)
-      throw blocked("Insufficient SOL for transaction fee");
+    const [fee, balance] = await Promise.all([
+      this.chain.feeForMessage(tx.serializeMessage().toString("base64")),
+      this.chain.balance(signer.toBase58()),
+    ]);
+    if (balance < fee) throw blocked("Insufficient SOL for transaction fee");
     const sim = await this.chain.simulateUnsigned(wire.transactionBase64);
     if (sim.value.err !== null)
       throw blocked(
@@ -461,25 +487,39 @@ export class MarketLifecycle
         }),
       ],
       n,
-      "Debit LP mUSDC, credit vault and LP shares",
+      "Debit LP " +
+        this.collateralAsset.symbol +
+        ", credit vault and LP shares",
     );
   }
   async purchase(quote: PredictionQuote, wallet: string) {
-    verifyQuote(quote, wallet, await this.chain.chainTime());
-    await this.openPool();
+    verifyQuote(
+      quote,
+      wallet,
+      Math.max(await this.chain.chainTime(), Math.floor(Date.now() / 1000)),
+      this.collateralAsset,
+    );
     const n = units(quote.spend.atoms),
       key = pk(wallet);
-    await this.sufficient(key, n);
+    await Promise.all([this.openPool(), this.sufficient(key, n)]);
     const preview = await this.preview(
       "buy",
       key,
       await this.swapIxs(key, quote.outcome, n, units(quote.minOut.atoms)),
       n,
-      "Debit mUSDC including swap fee; mint " + quote.outcome,
+      "Debit " +
+        this.collateralAsset.symbol +
+        " including swap fee; mint " +
+        quote.outcome,
       { outcome: quote.outcome, minOut: quote.minOut.atoms },
       quote.expiresAt,
     );
-    verifyQuote(quote, wallet, await this.chain.chainTime());
+    verifyQuote(
+      quote,
+      wallet,
+      Math.max(await this.chain.chainTime(), Math.floor(Date.now() / 1000)),
+      this.collateralAsset,
+    );
     return preview;
   }
   async resolution(wallet: string) {
@@ -517,7 +557,7 @@ export class MarketLifecycle
       "claim",
       payer,
       [
-        ...[this.yes, this.no, mint].map((key) =>
+        ...[this.yes, this.no, this.collateralMint].map((key) =>
           this.ensure(payer, payer, key),
         ),
         await this.sdk.ix.claimWinnings({
@@ -526,7 +566,8 @@ export class MarketLifecycle
         }),
       ],
       0n,
-      "Burn held outcomes and redeem winning balance in mUSDC",
+      "Burn held outcomes and redeem winning balance in " +
+        this.collateralAsset.symbol,
       { outcome: pos.outcome!, claimable: n.toString() },
     );
   }

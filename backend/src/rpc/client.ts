@@ -180,8 +180,12 @@ export class Rpc {
   private async verify(p: Provider) {
     if ((await this.call(p, "getGenesisHash")) !== GENESIS)
       throw blocked("Upstream genesis hash differs from Devnet");
-    if ((await this.call(p, "getHealth")) !== "ok") throw rpcError();
-    const slot = safe.parse(await this.call(p, "getSlot", [commitment]));
+    const [health, finalizedSlot] = await Promise.all([
+      this.call(p, "getHealth"),
+      this.call(p, "getSlot", [commitment]),
+    ]);
+    if (health !== "ok") throw rpcError();
+    const slot = safe.parse(finalizedSlot);
     const ts = safe.parse(await this.call(p, "getBlockTime", [slot]));
     if (Math.abs(Date.now() / 1000 - ts) > 180) throw rpcError();
     return { slot, time: ts };

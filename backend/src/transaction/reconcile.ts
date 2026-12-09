@@ -47,6 +47,7 @@ export async function reconcile(
   if (!row.signature || row.status === "confirmed" || row.status === "failed")
     return row;
   const sig = row.signature;
+  const collateral = market.collateralAsset;
   const checked = await receipt(row, store, rpc, p.transaction);
   if (!checked) return store.get(id);
   const { tx, meta: confirmed } = checked;
@@ -69,7 +70,7 @@ export async function reconcile(
             b.owner !== p.signer ||
             b.uiTokenAmount.decimals !== 6 ||
             ![
-              manifest.collateralMint,
+              collateral.mint,
               market.yes.toBase58(),
               market.no.toBase58(),
             ].includes(b.mint)
@@ -93,7 +94,7 @@ export async function reconcile(
   if (observed.slot < confirmed.slot)
     throw Error("Market read predates transaction");
   const vault = await market.collateralAndOutcomes();
-  const collateralChange = changes[manifest.collateralMint];
+  const collateralChange = changes[collateral.mint];
   const collateralDelta = collateralChange
     ? BigInt(collateralChange.delta)
     : null;
@@ -172,9 +173,9 @@ export async function reconcile(
           predictionPosition: position,
           balanceDelta: collateralChange
             ? {
-                mint: manifest.collateralMint,
+                mint: collateral.mint,
                 decimals: manifest.collateralDecimals,
-                symbol: "mUSDC",
+                symbol: collateral.symbol,
                 atoms: collateralChange.delta,
               }
             : null,

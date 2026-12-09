@@ -1,12 +1,12 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { usePhantom } from '../../lib/wallet/use-phantom';
+import { useDashboardWallet } from './phantom-context';
 import { Icon } from '../icons';
 
 export function PhantomWallet() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { wallet, account, pending, error, compatible, connect, disconnect } = usePhantom();
+  const { wallet, account, pending, error, compatible, connect, disconnect } = useDashboardWallet();
   const [showHelp, setShowHelp] = useState(false);
   const [copyResult, setCopyResult] = useState<{ address: string; message: string } | null>(null);
   const address = account?.address;

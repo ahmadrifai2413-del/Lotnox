@@ -2,7 +2,11 @@ import { PROTOCOL_DAO } from "@pm-amm/sdk";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import { z } from "zod";
-import { manifest as m } from "./manifest";
+import {
+  manifest as m,
+  officialCollateral,
+  type PredictionCollateral,
+} from "./manifest";
 import { Rpc } from "../rpc/client";
 import { blocked } from "../api/errors";
 export const tokenData = z.object({
@@ -25,9 +29,10 @@ export async function inspectWalletFunding(
   solMin: bigint | null,
   tokenMin: bigint | null,
   listTokenAccounts = false,
+  collateral: PredictionCollateral = officialCollateral,
 ) {
   const associatedAccount = getAssociatedTokenAddressSync(
-    new PublicKey(m.collateralMint),
+    new PublicKey(collateral.mint),
     new PublicKey(wallet),
     true,
   ).toBase58();
@@ -40,17 +45,17 @@ export async function inspectWalletFunding(
     if (
       account.executable ||
       account.owner !== m.tokenProgram ||
-      info.mint !== m.collateralMint ||
+      info.mint !== collateral.mint ||
       info.owner !== wallet ||
       info.tokenAmount.decimals !== m.collateralDecimals
     )
-      throw blocked("Unexpected mUSDC token account");
+      throw blocked("Unexpected prediction collateral token account");
     return { atoms: BigInt(info.tokenAmount.amount), state: info.state };
   };
   const ata = associated.value ? check(associated.value) : null;
   const available = ata?.state === "initialized" ? ata.atoms : 0n;
   const inventory = listTokenAccounts
-    ? await rpc.tokens(wallet, m.collateralMint)
+    ? await rpc.tokens(wallet, collateral.mint)
     : null;
   const inspected = inventory
     ? inventory.value.map(({ pubkey, account }) => ({
@@ -95,20 +100,24 @@ type Deployment = {
 };
 export class PredictDevnet implements PredictionAdapter {
   readonly mode = "devnet";
-  constructor(private rpc: Rpc) {}
+  constructor(
+    private rpc: Rpc,
+    readonly collateralAsset: PredictionCollateral = officialCollateral,
+  ) {}
   async verifyDeployment(): Promise<Deployment> {
+    const collateral = this.collateralAsset;
     const dao = PROTOCOL_DAO.toBase58();
     if (dao !== m.dao) throw blocked("DAO differs from pinned SDK");
     const ata = getAssociatedTokenAddressSync(
-      new PublicKey(m.collateralMint),
+      new PublicKey(collateral.mint),
       PROTOCOL_DAO,
       true,
     ).toBase58();
-    if (ata !== m.daoTokenAccount)
+    if (ata !== collateral.daoTokenAccount)
       throw blocked("DAO token account differs from the deployment manifest");
     const [program, mint, recipient, authority] = await Promise.all([
       this.rpc.owned(m.programId, m.programOwner, true),
-      this.rpc.owned(m.collateralMint, m.tokenProgram),
+      this.rpc.owned(collateral.mint, m.tokenProgram),
       this.rpc.owned(ata, m.tokenProgram),
       this.rpc.getAccount(dao),
     ]);
@@ -119,6 +128,9 @@ export class PredictDevnet implements PredictionAdapter {
           info: z.object({
             decimals: z.literal(m.collateralDecimals),
             isInitialized: z.literal(true),
+            ...(collateral.symbol === "LOTNOX-TEST"
+              ? { mintAuthority: z.null(), freezeAuthority: z.null() }
+              : {}),
           }),
         }),
       })
@@ -128,7 +140,7 @@ export class PredictDevnet implements PredictionAdapter {
       !mintData.success ||
       !token.success ||
       token.data.parsed.info.owner !== dao ||
-      token.data.parsed.info.mint !== m.collateralMint ||
+      token.data.parsed.info.mint !== collateral.mint ||
       token.data.parsed.info.tokenAmount.decimals !== m.collateralDecimals
     )
       throw blocked("PREDICT collateral or DAO token account mismatch");

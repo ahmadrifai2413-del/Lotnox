@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { PublicKey } from "@solana/web3.js";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { address, ScaledSchema } from "../api/contracts";
 import document from "../../manifests/h100-predict.devnet.json";
 export const ManifestSchema = z.strictObject({
@@ -46,3 +48,31 @@ export const ManifestSchema = z.strictObject({
   verifiedSlot: z.int().nonnegative(),
 });
 export const manifest = ManifestSchema.parse(document);
+
+export type PredictionCollateral = {
+  mint: string;
+  symbol: "mUSDC" | "LOTNOX-TEST";
+  daoTokenAccount: string;
+};
+export const officialCollateral: PredictionCollateral = {
+  mint: manifest.collateralMint,
+  symbol: "mUSDC",
+  daoTokenAccount: manifest.daoTokenAccount,
+};
+export function predictionCollateral(
+  demoCollateralMint?: string,
+): PredictionCollateral {
+  if (!demoCollateralMint) return officialCollateral;
+  const mint = address
+    .refine((value) => value !== manifest.collateralMint)
+    .parse(demoCollateralMint);
+  return {
+    mint,
+    symbol: "LOTNOX-TEST",
+    daoTokenAccount: getAssociatedTokenAddressSync(
+      new PublicKey(mint),
+      new PublicKey(manifest.dao),
+      true,
+    ).toBase58(),
+  };
+}

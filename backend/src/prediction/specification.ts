@@ -42,6 +42,9 @@ export const specSchema = z.strictObject({
     "YES iff sum > threshold × count; equality is NO; missing or duplicate samples block resolution",
   ),
   resolver: address,
+  demoCollateralMint: address
+    .refine((mint) => mint !== manifest.collateralMint)
+    .optional(),
   observationStart: z.iso.datetime(),
   observationEnd: z.iso.datetime(),
   endTs: z.iso.datetime(),
@@ -80,7 +83,12 @@ export function evaluate(
     outcome: sum > threshold * count ? ("YES" as const) : ("NO" as const),
   };
 }
-export function freeze(now: number, resolver: string, duration = 600): Spec {
+export function freeze(
+  now: number,
+  resolver: string,
+  duration = 600,
+  demoCollateralMint?: string,
+): Spec {
   expiry(now, now + duration);
   const observations = syntheticSamples.map((s) => ({
       timestamp: utc(now + s.offsetSeconds),
@@ -97,6 +105,7 @@ export function freeze(now: number, resolver: string, duration = 600): Spec {
     thresholdAtoms: "3800000",
     rule: "YES iff sum > threshold × count; equality is NO; missing or duplicate samples block resolution",
     resolver,
+    ...(demoCollateralMint ? { demoCollateralMint } : {}),
     observationStart: required[0],
     observationEnd: required[2],
     endTs: utc(now + duration),

@@ -193,9 +193,9 @@ it("rejects mock, expired and wrong-wallet quotes", () => {
   expect(() => verifyQuote(q, q.wallet, now)).toThrow("new quote");
   expect(() => verifyQuote(q, trader.toBase58(), 0)).toThrow("binding");
 });
-function engine() {
+function engine(marketSpec = spec) {
   const chain = rpc(),
-    desk = new MarketLifecycle(chain, spec);
+    desk = new MarketLifecycle(chain, marketSpec);
   vi.spyOn(chain, "blockhash").mockResolvedValue({
     context: { slot: 10 },
     value: { blockhash: lp.toBase58(), lastValidBlockHeight: 20 },
@@ -299,19 +299,25 @@ describe("pinned SDK integration with injected Devnet responses", () => {
     await expect(desk.pool()).rejects.toThrow("differ");
   });
   it.each([
-    ["YES", "parsed"],
-    ["NO", "parsed"],
-    ["YES", "addressed"],
-    ["NO", "addressed"],
+    ["YES", "parsed", "official"],
+    ["NO", "parsed", "official"],
+    ["YES", "addressed", "official"],
+    ["NO", "addressed", "official"],
+    ["YES", "addressed", "demo"],
+    ["NO", "addressed", "demo"],
   ] as const)(
-    "quotes and prepares %s using %s simulation token CPI amounts",
-    async (side, encoding) => {
-      const { desk, chain } = engine();
+    "quotes and prepares %s using %s simulation token CPI amounts with %s collateral",
+    async (side, encoding, asset) => {
+      const marketSpec =
+        asset === "demo"
+          ? freeze(now, spec.resolver, 600, pub(25).toBase58())
+          : spec;
+      const { desk, chain } = engine(marketSpec);
       vi.spyOn(desk, "openPool").mockResolvedValue(
         {} as Awaited<ReturnType<typeof desk.inspect>>,
       );
       vi.spyOn(desk, "token").mockResolvedValue({ atoms: 10000001n, slot: 10 });
-      const mint = new PublicKey(manifest.collateralMint),
+      const mint = desk.collateralMint,
         key = side === "YES" ? desk.yes : desk.no,
         ata = (m: PublicKey, w: PublicKey) =>
           getAssociatedTokenAddressSync(m, w).toBase58(),
@@ -324,7 +330,7 @@ describe("pinned SDK integration with injected Devnet responses", () => {
         }),
         ix("transfer", {
           source: input,
-          destination: manifest.daoTokenAccount,
+          destination: desk.collateralAsset.daoTokenAccount,
           amount: "100000",
         }),
         ix("transfer", {
@@ -377,16 +383,39 @@ describe("pinned SDK integration with injected Devnet responses", () => {
           ],
         },
       }));
+      using clock = vi.spyOn(Date, "now").mockReturnValue((now + 24) * 1000);
       const q = await desk.quote({
         marketId: manifest.marketId,
         wallet: trader.toBase58(),
         outcome: side,
-        spend: collateral(10000001n),
+        spend: desk.collateralAmount(10000001n),
         slippageBps: 100,
       });
       expect(q.fee?.atoms).toBe("200000");
+      expect(q.fee?.symbol).toBe(asset === "demo" ? "LOTNOX-TEST" : "mUSDC");
+      if (asset === "demo") {
+        expect(desk.identity.market.equals(identity(spec).market)).toBe(false);
+        await expect(
+          desk.quote({
+            marketId: manifest.marketId,
+            wallet: q.wallet,
+            outcome: q.outcome,
+            spend: collateral(10000001n),
+            slippageBps: q.slippageBps,
+          }),
+        ).rejects.toThrow("Invalid collateral");
+        expect(() =>
+          verifyQuote(
+            { ...q, spend: collateral(10000001n) },
+            q.wallet,
+            now,
+            desk.collateralAsset,
+          ),
+        ).toThrow("binding");
+      }
       expect(q.totalDebit).toEqual(q.spend);
       expect(q.minOut.atoms).toBe("11880000");
+      expect(q.expiresAt).toBe(new Date((now + 54) * 1000).toISOString());
       const p = await desk.purchase(q, q.wallet);
       const tx = Transaction.from(
         Buffer.from(p.transaction.transactionBase64, "base64"),
@@ -397,6 +426,10 @@ describe("pinned SDK integration with injected Devnet responses", () => {
           .at(-1)
           ?.data.readBigUInt64LE(tx.instructions.at(-1)!.data.length - 8),
       ).toBe(11880000n);
+      clock.mockReturnValue((now + 54) * 1000);
+      await expect(desk.purchase(q, q.wallet)).rejects.toMatchObject({
+        code: "QUOTE_EXPIRED",
+      });
       instructions.pop();
       await expect(desk.quote(q)).rejects.toThrow();
       expect(() =>

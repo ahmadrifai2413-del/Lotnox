@@ -28,7 +28,6 @@ import {
 } from "../src/prediction/specification";
 import {
   MarketLifecycle,
-  collateral,
   type Preview,
   type Operation,
   units,
@@ -41,7 +40,7 @@ import {
   specFile,
 } from "../src/prediction/runtime";
 import { reconcile } from "../src/transaction/reconcile";
-import { manifest } from "../src/prediction/manifest";
+import { manifest, predictionCollateral } from "../src/prediction/manifest";
 const [cmd, arg, option, extra] = process.argv.slice(2);
 const print = (v: unknown) => console.log(JSON.stringify(v, null, 2));
 function roles() {
@@ -95,6 +94,11 @@ async function main() {
   const ps = providers(c),
     rpc = runtimeRpc(c);
   if (cmd === "preflight") {
+    const collateral = predictionCollateral(
+      existsSync(specFile())
+        ? readSpec().demoCollateralMint
+        : process.env.PREDICTION_DEMO_MINT || undefined,
+    );
     const results = await Promise.all(
       ps.map(async (p) => {
         try {
@@ -102,6 +106,7 @@ async function main() {
             provider: p.name,
             deployment: await new PredictDevnet(
               new Rpc([p]),
+              collateral,
             ).verifyDeployment(),
           };
         } catch {
@@ -121,7 +126,10 @@ async function main() {
       await rpc.chainTime(),
       roles().resolver,
       Number(process.env.PREDICTION_DURATION_SECONDS || 600),
+      process.env.PREDICTION_DEMO_MINT || undefined,
     );
+    if (spec.demoCollateralMint)
+      await new MarketLifecycle(rpc, spec).verifyDeployment();
     mkdirSync(runtimeDir(), { recursive: true });
     writeFileSync(specFile(), JSON.stringify(spec, null, 2), { flag: "wx" });
     print({
@@ -205,7 +213,7 @@ async function main() {
         wallet: roles().trader,
         marketId: manifest.marketId,
         outcome: side,
-        spend: collateral(spend),
+        spend: market.collateralAmount(spend),
         slippageBps: slippage,
       });
       print(q);
@@ -272,9 +280,12 @@ async function main() {
         throw Error("No uncertain submission to retry");
     } else if (row.status !== "awaiting_signature")
       throw Error("Intent already submitted; reconcile original signature");
+    const deadline = Date.parse(p.expiresAt);
+    const buyExpired = () => p.operation === "buy" && deadline <= Date.now();
     if (
+      buyExpired() ||
       (await rpc.height()) > p.transaction.lastValidBlockHeight ||
-      Date.parse(p.expiresAt) <= 1000 * (await rpc.chainTime())
+      deadline <= 1000 * (await rpc.chainTime())
     )
       throw Error("Preview expired; reconcile any previous submission");
     const tx = Transaction.from(
@@ -291,7 +302,7 @@ async function main() {
     );
     if (simulation.value.err !== null)
       throw Error("Final Devnet simulation failed");
-    if (Date.parse(p.expiresAt) <= 1000 * (await rpc.chainTime()))
+    if (deadline <= 1000 * (await rpc.chainTime()) || buyExpired())
       throw Error("Preview expired during preflight");
     const key = readKey(p.operation);
     if (key.publicKey.toBase58() !== p.signer)
@@ -313,6 +324,9 @@ async function main() {
     try {
       const returned = await rpc.sendApprovedBytes(
         tx.serialize().toString("base64"),
+        () => {
+          if (buyExpired()) throw Error("Purchase quote expired");
+        },
       );
       if (returned !== sig) throw Error("RPC signature mismatch");
       store.observed(row.id, "submitted", { signature: sig });

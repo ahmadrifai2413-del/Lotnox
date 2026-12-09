@@ -13,7 +13,7 @@ import {
   type MarketLifecycle,
   type Preview,
 } from "./lifecycle";
-import { manifest } from "./manifest";
+import { manifest, officialCollateral } from "./manifest";
 import { PredictionDesk } from "./runtime";
 import { unsigned } from "../transaction/message";
 import type { PredictionStore } from "../transaction/prediction-store";
@@ -104,10 +104,12 @@ export class PredictionService {
       throw new ApiError("NOT_FOUND", "Unknown prediction market", 404);
     if (info.state !== "open")
       throw new ApiError("MARKET_CLOSED", "Prediction market closed", 409);
+    const asset =
+      this.mode === "mock" ? officialCollateral : this.engine().collateralAsset;
     if (
       q.spend.mint !== info.collateralMint ||
       q.spend.decimals !== info.collateralDecimals ||
-      q.spend.symbol !== "mUSDC" ||
+      q.spend.symbol !== asset.symbol ||
       q.slippageBps >= 10000
     )
       throw invalid("Invalid prediction budget or slippage");
@@ -190,7 +192,7 @@ export class PredictionService {
           units(buy.minOut.atoms),
         )
       : [
-          ...[m.yes, m.no, new PublicKey(manifest.collateralMint)].map((mint) =>
+          ...[m.yes, m.no, m.collateralMint].map((mint) =>
             m.ensure(key, key, mint),
           ),
           await m.sdk.ix.claimWinnings({

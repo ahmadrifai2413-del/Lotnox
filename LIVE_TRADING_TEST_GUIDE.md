@@ -137,3 +137,42 @@ Live trading still requires approved wallet funding, a verified funded PREDICT p
 OrbitFlare returned `-32011` for historical signature status, finalized transaction metadata and address history. Public Devnet returned matching successful finalized metadata for the known registry signature at slot 530768832. Recent status can establish a positive observation only. For timeout retry and expiry recovery, request Devnet transaction history coverage from OrbitFlare for `getSignatureStatuses` with `searchTransactionHistory: true`, `getTransaction` and `getSignaturesForAddress`. Preserve the original intent until the required evidence is available. [Solana signature status documentation](https://solana.com/developers/docs/rpc/http/getsignaturestatuses)
 
 See the [backend final handoff](BACKEND_FINAL_HANDOFF.md) for the 26 routes, frontend integration and the exact OrbitFlare support request.
+
+## Demo dengan SPL token sendiri
+
+Jalur Devnet ini memberi label `LOTNOX-TEST` pada jaminan demo. Run mUSDC resmi tetap memakai pengaturan standarnya. Gunakan mint demo SPL Token enam desimal yang sudah finalized, dengan hak cetak dan hak pembekuan dicabut. Siapkan associated token account untuk Trader, LP, Resolver dan DAO. Simpan spesifikasi dan journal demo di satu folder khusus.
+
+```powershell
+Set-Location -LiteralPath 'C:\Users\ahmad\.codex\worktrees\integration-mvp\Lotnox\backend'
+$env:MODE = 'devnet'
+$env:PREDICTION_RUN_DIR = '.lotnox/prediction/token-demo-01'
+$env:PREDICTION_DEMO_MINT = '<mint demo finalized>'
+$env:PREDICTION_DURATION_SECONDS = '1800'
+pnpm check:wallets
+pnpm prediction freeze
+pnpm prediction prepare create
+```
+
+Freeze mengikat mint ke spesifikasi dan identitas market. Bila `spec.json` sudah tersedia, gunakan spesifikasi yang tersimpan. Backend dan CLI membaca spesifikasi demo dari folder ini. Gunakan `LOTNOX-TEST` dan alamat mint demo di `spend` ketika meminta quote melalui API. Langkah deposit, pembelian, resolution dan claim memakai alur persetujuan yang sama. Pada run ini, target pendanaan adalah 10 token Trader dan 50 token LP.
+
+### Bukti run demo Devnet, 8 Desember 2026
+
+Market sintetis `2APrsAxq7yYFSRJcNBREz6wMFfvRNShd3fGDTEeyeNuy` memakai mint `9sq6N1qESRbFQNxtZQC6t8ivXFTtAXMMyTCQX57YnNaD` dengan suplai tetap 60 LOTNOX-TEST.
+
+| Operasi | Hasil finalized | Bukti Devnet |
+| --- | --- | --- |
+| Buat mint | 10 token ke Trader, 50 ke LP | [Slot 530874433](https://explorer.solana.com/tx/Kds4F1jASFJCqt73VQv7ZFWXwgyAXUV8WcC4E6dd9QtiC5Y77y2rdfwTW5DapUY73FvUcRTWKoxzc9dL2xE8czo?cluster=devnet) |
+| Buat market | Market dan vault terverifikasi | [Slot 530875678](https://explorer.solana.com/tx/2wBQdo75h7TJ8ZFwxNLP78hVj8YdQDQTSMcXaFsV35ZJLayHvcnj97hVf3YUxRwrzXsKhhFdbNcALudFWAkJnkQG?cluster=devnet) |
+| Deposit LP | 50 LOTNOX-TEST masuk vault | [Slot 530876268](https://explorer.solana.com/tx/4U1W4h6F3htgC1bsqmbE4HeveGZmsMLMsJb2heZdQ8q2jpe17qHJCjq5NGwgKccmSr8UA6UeKN9u6BYZdxLL5ewb?cluster=devnet) |
+| Beli YES | 5 LOTNOX-TEST menghasilkan 9,432009 YES | [Slot 530878749](https://explorer.solana.com/tx/5qB5MeK7qJeZdSp4VXr1X4ikvW39c17WPk6chrxi4YTPzb94QiDwjNYJHzQdUB84Z4mKrYfst5UaYxaN2mpyW4jo?cluster=devnet) |
+| Beli NO | 5 LOTNOX-TEST menghasilkan 10,142648 NO | [Slot 530879118](https://explorer.solana.com/tx/58kXwhjth5i2jUGepVmmpu5uWprLG4vH56J3eYrszb8dL2Rv6iozB2nofPzgcTnweyMebjyUcUBmbUxLebqKBw4S?cluster=devnet) |
+| Resolusi YES | Rata-rata sintetis 3,90 USD/GPU-jam melampaui ambang 3,80 | [Slot 530883350](https://explorer.solana.com/tx/58NJarcnLAzckWWyQGrTC9cZtFhxbANe1n1kN8MGD1UmWfPoVGd7wuxybQC8MrLpSKFrKuzjBGFT1XqXyxV8hnu2?cluster=devnet) |
+| Klaim Trader | 9,432009 LOTNOX-TEST diterima. Saldo YES dan NO menjadi nol. Biaya 0,000005 SOL | [Slot 530883757](https://explorer.solana.com/tx/MT4yxVL1opmLCcvFQsQ54Vt9g2mSG9qWDXidHUUC19zuutu2fGLJ3Hiuvwg3pPULMMCJWnxrTp6n1dvr6SKGqQx?cluster=devnet) |
+
+API loopback mengembalikan alamat market, mint demo, dan saldo posisi yang cocok. Sepanjang market terbuka, API menampilkan `prediction.buy: true`. Lint, format, typecheck, 94 tes backend, build, dan ekspor Shared Integration Contract v1.0 lulus. OrbitFlare mengembalikan `-32011` untuk histori alamat dan receipt. Devnet publik menyediakan receipt finalized, sementara retry setelah timeout tetap memerlukan bukti dari kedua provider.
+
+## Dashboard Phantom di Solana Devnet
+
+Dashboard publik menampilkan registry H100, posisi YES/NO, saldo wallet, quote, serta permintaan tanda tangan Phantom di [dashboard Lotnox](https://frontend-ochre-three-79.vercel.app/dashboard/?tab=prediction). Market uji sintetis `51K96JmBc93ia7nDG9taogRUxLW7Yi1YywXb7cXJ75Tj` memakai mint LOTNOX-TEST `9sq6N1qESRbFQNxtZQC6t8ivXFTtAXMMyTCQX57YnNaD`. Market dan deposit 5 token sudah finalized. [Market](https://explorer.solana.com/address/51K96JmBc93ia7nDG9taogRUxLW7Yi1YywXb7cXJ75Tj?cluster=devnet) · [Deposit](https://explorer.solana.com/tx/nspJuK39whqEDZssQhkEPPZzhacKX2sqdbEPHcWRTD3LgKMgg8314RDKhSjruSbQyz6Hz6Y9MRpgNcRsK2GERM1?cluster=devnet)
+
+Untuk menjalankan API demo, build backend dan SDK perp, lalu jalankan `frontend/scripts/serve-devnet.cjs` dengan `LOTNOX_BACKEND_DIR` menunjuk ke direktori backend dan `PREDICTION_RUN_DIR` menunjuk ke direktori run berisi spesifikasi dan jurnal SQLite. Backend memakai `MODE=devnet`, `ORBITFLARE_URL`, dan `FRONTEND_ORIGIN` sesuai origin dashboard. Saat membangun frontend, tetapkan `NEXT_PUBLIC_APP_MODE=devnet`, `NEXT_PUBLIC_DEVNET_API` ke origin HTTPS API, dan `NEXT_PUBLIC_DEVNET_VERIFY_KEY` ke kunci verifikasi publik yang dicetak proses API. Untuk setup tunnel sementara ini, build ulang frontend bila origin tunnel atau kunci verifikasi berganti. Simpan jurnal dan wallet operator di luar Git.

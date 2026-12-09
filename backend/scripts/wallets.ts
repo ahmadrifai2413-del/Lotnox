@@ -1,8 +1,11 @@
+import { existsSync } from "node:fs";
 import { ApiError } from "../src/api/errors";
 import { config } from "../src/config/env";
 import { providers, Rpc } from "../src/rpc/client";
 import { address, IntSchema } from "../src/api/contracts";
 import { inspectWalletFunding } from "../src/prediction/adapter";
+import { predictionCollateral } from "../src/prediction/manifest";
+import { readSpec, specFile } from "../src/prediction/runtime";
 async function main() {
   const rpc = new Rpc(providers(config()));
   const roles = ["TRADER", "RESOLVER", "LP"] as const;
@@ -18,6 +21,11 @@ async function main() {
     );
     return;
   }
+  const collateral = predictionCollateral(
+    existsSync(specFile())
+      ? readSpec().demoCollateralMint
+      : process.env.PREDICTION_DEMO_MINT || undefined,
+  );
   for (const [i, wallet] of addresses.entries()) {
     const role = roles[i]!;
     const required = (key: string) => {
@@ -34,8 +42,23 @@ async function main() {
       solMin,
       tokenMin,
       process.argv.includes("--all-token-accounts"),
+      collateral,
     );
-    console.log(JSON.stringify({ role, ...result }));
+    if (collateral.symbol === "mUSDC") {
+      console.log(JSON.stringify({ role, ...result }));
+    } else {
+      const { availableMusdcAtoms, mUsdcAtoms, ...wallet } = result;
+      console.log(
+        JSON.stringify({
+          role,
+          ...wallet,
+          mint: collateral.mint,
+          symbol: collateral.symbol,
+          availableCollateralAtoms: availableMusdcAtoms,
+          collateralAtoms: mUsdcAtoms,
+        }),
+      );
+    }
     if (!result.funded) process.exitCode = 2;
   }
 }
